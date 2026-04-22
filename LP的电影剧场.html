@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电影推荐问卷 - 带真实海报</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); min-height: 100vh; padding: 20px; color: #fff; }
+        .container { max-width: 900px; margin: 0 auto; background: rgba(255, 255, 255, 0.95); border-radius: 20px; padding: 40px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); color: #333; }
+        .header { text-align: center; margin-bottom: 40px; padding-bottom: 30px; border-bottom: 2px solid #e94560; }
+        .header h1 { color: #e94560; font-size: 2.5em; margin-bottom: 20px; }
+        .header p { color: #666; font-size: 1.1em; margin: 5px 0; }
+        .header .subtitle { font-size: 1.3em; color: #333; margin: 15px 0; }
+        .header .tip { color: #e94560; font-weight: bold; margin-top: 15px; }
+        .question { margin-bottom: 35px; padding: 25px; background: #f8f9fa; border-radius: 15px; border-left: 5px solid #e94560; display: none; }
+        .question.active { display: block; }
+        .question h3 { color: #333; margin-bottom: 15px; font-size: 1.2em; }
+        .question-number { background: #e94560; color: white; display: inline-block; padding: 5px 15px; border-radius: 20px; margin-bottom: 15px; font-size: 0.9em; }
+        .question-type { color: #e94560; font-size: 0.9em; margin-left: 10px; }
+        .required { color: #e94560; }
+        .options { margin-top: 15px; }
+        .option { padding: 12px 15px; margin: 8px 0; background: white; border: 2px solid #ddd; border-radius: 10px; cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; }
+        .option:hover { border-color: #e94560; background: #fff0f3; }
+        .option input { margin-right: 12px; width: 18px; height: 18px; cursor: pointer; }
+        .option span { flex: 1; }
+        .btn-container { text-align: center; margin-top: 30px; }
+        .btn { padding: 15px 40px; font-size: 1.1em; border: none; border-radius: 30px; cursor: pointer; transition: all 0.3s ease; margin: 0 10px; }
+        .btn-primary { background: #e94560; color: white; }
+        .btn-primary:hover { background: #d63850; transform: translateY(-2px); box-shadow: 0 5px 20px rgba(233, 69, 96, 0.4); }
+        .btn-secondary { background: #666; color: white; }
+        .btn-secondary:hover { background: #555; }
+        .progress-bar { width: 100%; height: 8px; background: #ddd; border-radius: 4px; margin-bottom: 30px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #e94560, #ff6b6b); border-radius: 4px; transition: width 0.3s ease; }
+        .intro-text { text-align: center; padding: 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 15px; margin-bottom: 30px; }
+        .intro-text h2 { margin-bottom: 15px; }
+        .result-container { display: none; text-align: center; padding: 20px; }
+        .result-container.active { display: block; }
+        .movie-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 25px; margin-top: 30px; }
+        .movie-card { background: #f8f9fa; border-radius: 15px; overflow: hidden; text-align: left; transition: transform 0.3s ease; border: 2px solid #eee; }
+        .movie-card:hover { transform: translateY(-5px); border-color: #e94560; }
+        .movie-poster-container { position: relative; width: 100%; height: 350px; overflow: hidden; background: #ddd; }
+        .movie-poster { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease; }
+        .movie-card:hover .movie-poster { transform: scale(1.05); }
+        .movie-poster-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(to bottom, transparent 60%, rgba(0,0,0,0.8)); opacity: 0; transition: opacity 0.3s ease; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 15px; }
+        .movie-card:hover .movie-poster-overlay { opacity: 1; }
+        .poster-view-btn { background: #e94560; color: white; padding: 8px 20px; border-radius: 20px; text-decoration: none; font-size: 0.9em; }
+        .poster-placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; font-family: "Microsoft YaHei", sans-serif; position: relative; overflow: hidden; }
+        .poster-placeholder::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; opacity: 0.9; z-index: 0; }
+        .poster-placeholder .char { font-size: 4em; font-weight: bold; z-index: 1; text-shadow: 2px 2px 8px rgba(0,0,0,0.3); }
+        .poster-placeholder .year { font-size: 0.9em; margin-top: 5px; opacity: 0.8; z-index: 1; }
+        .poster-loading { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #f0f0f0; }
+        .spinner { width: 40px; height: 40px; border: 4px solid #ddd; border-top-color: #e94560; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .movie-poster { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
+        .poster-container { width: 100%; height: 100%; position: relative; }
+        .movie-content { padding: 15px; }
+        .movie-title { font-size: 1.1em; font-weight: bold; color: #333; margin-bottom: 8px; }
+        .movie-info { font-size: 0.85em; color: #666; margin: 4px 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .movie-rating { display: inline-block; background: #e94560; color: white; padding: 3px 10px; border-radius: 15px; font-size: 0.8em; }
+        .my-rating { color: #e94560; font-weight: bold; font-size: 0.85em; }
+        .movie-genres { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 5px; }
+        .genre-tag { display: inline-block; background: #ddd; color: #333; padding: 2px 8px; border-radius: 10px; font-size: 0.75em; }
+        .movie-comment { margin-top: 8px; font-size: 0.8em; color: #e94560; font-style: italic; }
+        .movie-link { display: block; margin-top: 10px; color: #e94560; text-decoration: none; font-weight: bold; font-size: 0.9em; text-align: center; padding: 8px; background: #fff0f3; border-radius: 8px; }
+        .movie-link:hover { text-decoration: underline; }
+        @media (max-width: 600px) { .container { padding: 20px; } .header h1 { font-size: 1.8em; } .btn { padding: 12px 25px; font-size: 1em; } .movie-poster-container { height: 280px; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎬 电影推荐问卷</h1>
+            <p class="subtitle">客官您好，今天想看点什么呢？</p>
+            <p>跟我聊聊，给你推一个。</p>
+            <p>（本问卷将根据您的回答综合推荐）</p>
+            <p class="tip">记住一点：要求越多，适配越少。</p>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width: 0%"></div></div>
+        <div class="intro-text"><h2>Gogogogo!</h2><p>电影是娱乐，也是人生体验，今天想看什么呢？</p></div>
+        <form id="questionnaireForm">
+            <div class="question active" id="q1">
+                <span class="question-number">第 1 题</span><span class="question-type">单选题</span><span class="required">*</span>
+                <h3>电影是娱乐，也是人生体验，今天想看什么呢？</h3>
+                <div class="options">
+                    <label class="option"><input type="radio" name="q1" value="A" onclick="handleQ1(this)"><span>A. 快快快，想那么多干嘛，给我来点无脑爽的</span></label>
+                    <label class="option"><input type="radio" name="q1" value="B" onclick="handleQ1(this)"><span>B. 慢慢慢，时间宝贵，给我看点有价值的东西</span></label>
+                    <label class="option"><input type="radio" name="q1" value="C" onclick="handleQ1(this)"><span>C. 都行都行，好看就行，这不重要</span></label>
+                </div>
+                <div class="btn-container"><button type="button" class="btn btn-primary" onclick="nextQuestion(1)">下一题</button></div>
+            </div>
+            <div class="question" id="q2">
+                <span class="question-number">第 2 题</span><span class="question-type">多选题</span><span class="required">*</span>
+                <h3>爽也有很多种爽，今天想怎么爽（第一题选A才会出现此题）</h3>
+                <div class="options">
+                    <label class="option"><input type="checkbox" name="q2" value="喜剧"><span>喜剧，来点搞笑的乐一乐</span></label>
+                    <label class="option"><input type="checkbox" name="q2" value="动作"><span>动作，惊险刺激高难度</span></label>
+                    <label class="option"><input type="checkbox" name="q2" value="爱情"><span>爱情，男女关系温情浪漫</span></label>
+                    <label class="option"><input type="checkbox" name="q2" value="动画"><span>动画，童年与卡通的趣味</span></label>
+                    <label class="option"><input type="checkbox" name="q2" value="西格玛"><span>西格玛，西装革履犯罪暴徒</span></label>
+                    <label class="option"><input type="checkbox" name="q2" value="反转"><span>反转之王，猜不到，根本猜不到结局</span></label>
+                    <label class="option"><input type="checkbox" name="q2" value="战争"><span>历史战争，枪械与装甲的绞肉机</span></label>
+                    <label class="option"><input type="checkbox" name="q2" value="女性"><span>女性视角，觉醒下的别样思考</span></label>
+                    <label class="option"><input type="checkbox" name="q2" value="场面"><span>超大场面，灾难降临地球毁灭</span></label>
+                    <label class="option"><input type="checkbox" name="q2" value="励志"><span>励志，小人物的挣扎与奋斗</span></label>
+                    <label class="option"><input type="checkbox" name="q2" value="警匪"><span>警匪，猫和老鼠的永恒对决</span></label>
+                    <label class="option"><input type="checkbox" name="q2" value="自然"><span>自然景观，美丽的旅行与风景</span></label>
+                    <label class="option"><input type="checkbox" name="q2" value="商业"><span>商业，纸醉金迷的挥斥方遒</span></label>
+                </div>
+                <div class="btn-container"><button type="button" class="btn btn-secondary" onclick="prevQuestion(2)">上一题</button><button type="button" class="btn btn-primary" onclick="nextQuestion(2)">下一题</button></div>
+            </div>
+            <div class="question" id="q3">
+                <span class="question-number">第 3 题</span><span class="question-type">多选题</span><span class="required">*</span>
+                <h3>电影题材繁多，今天哪种题材会让你感兴趣，多选（第一题选B或C才会出现此题）</h3>
+                <div class="options">
+                    <label class="option"><input type="checkbox" name="q3" value="喜剧"><span>喜剧，来点搞笑的乐一乐</span></label>
+                    <label class="option"><input type="checkbox" name="q3" value="动作"><span>动作，惊险刺激高难度</span></label>
+                    <label class="option"><input type="checkbox" name="q3" value="科幻"><span>科幻，顶级设定最强大脑</span></label>
+                    <label class="option"><input type="checkbox" name="q3" value="爱情"><span>爱情，男女关系温情浪漫</span></label>
+                    <label class="option"><input type="checkbox" name="q3" value="动画"><span>动画，童年与卡通的趣味</span></label>
+                    <label class="option"><input type="checkbox" name="q3" value="西格玛"><span>西格玛，西装革履犯罪暴徒</span></label>
+                    <label class="option"><input type="checkbox" name="q3" value="都市"><span>都市，钢铁丛林下的生活轨迹</span></label>
+                    <label class="option"><input type="checkbox" name="q3" value="道德"><span>道德思考，理性与感性的艰难抉择</span></label>
+                    <label class="option"><input type="checkbox" name="q3" value="家庭"><span>家庭关系，最熟悉的陌生人或最挂念的那个人</span></label>
+                    <label class="option"><input type="checkbox" name="q3" value="社会"><span>社会现象，世间百态近在眼前</span></label>
+                    <label class="option"><input type="checkbox" name="q3" value="反转"><span>反转之王，猜不到，根本猜不到结局</span></label>
+                    <label class="option"><input type="checkbox" name="q3" value="战争"><span>历史战争，枪械与装甲的绞肉机</span></label>
+                    <label class="option"><input type="checkbox" name="q3" value="经典"><span>经典作品，排行榜的大师云集，不管好不好看，经典就对了</span></label>
+                    <label class="option"><input type="checkbox" name="q3" value="女性"><span>女性视角，觉醒下的别样思考</span></label>
+                    <label class="option"><input type="checkbox" name="q3" value="场面"><span>超大场面，灾难降临地球毁灭</span></label>
+                    <label class="option"><input type="checkbox" name="q3" value="权谋"><span>权谋政治，权力决定上层建筑</span></label>
+                    <label class="option"><input type="checkbox" name="q3" value="警匪"><span>警匪，猫和老鼠的永恒对决</span></label>
+                    <label class="option"><input type="checkbox" name="q3" value="自然"><span>自然景观，美丽的旅行与风景</span></label>
+                    <label class="option"><input type="checkbox" name="q3" value="励志"><span>励志，小人物的挣扎与奋斗</span></label>
+                    <label class="option"><input type="checkbox" name="q3" value="后现代"><span>后现代，看点精神病或者说不出来的意识流</span></label>
+                    <label class="option"><input type="checkbox" name="q3" value="商业"><span>商业，纸醉金迷的挥斥方遒</span></label>
+                </div>
+                <div class="btn-container"><button type="button" class="btn btn-secondary" onclick="prevQuestion(3)">上一题</button><button type="button" class="btn btn-primary" onclick="nextQuestion(3)">下一题</button></div>
+            </div>
+            <div class="question" id="q4">
+                <span class="question-number">第 4 题</span><span class="question-type">多选题</span><span class="required">*</span>
+                <h3>情绪是打开电影的第一扇门，请选择接下来两小时的氛围</h3>
+                <div class="options">
+                    <label class="option"><input type="checkbox" name="q4" value="冲"><span>鲨鲨鲨，冲就完了</span></label>
+                    <label class="option"><input type="checkbox" name="q4" value="大笑"><span>哈哈哈哈，笑死我了</span></label>
+                    <label class="option"><input type="checkbox" name="q4" value="微笑"><span>呵呵呵呵，微微一笑也很快乐</span></label>
+                    <label class="option"><input type="checkbox" name="q4" value="平常"><span>平常心，有起有伏，可笑也可悲</span></label>
+                    <label class="option"><input type="checkbox" name="q4" value="温情"><span>温情人生，给我来点慢节奏的，深入人心的感动东西</span></label>
+                    <label class="option"><input type="checkbox" name="q4" value="紧张"><span>扑通扑通，有点紧张，大脑高速运转</span></label>
+                    <label class="option"><input type="checkbox" name="q4" value="感动"><span>呜呜呜，太好哭了，伟大的悲剧才是艺术</span></label>
+                </div>
+                <div class="btn-container"><button type="button" class="btn btn-secondary" onclick="prevQuestion(4)">上一题</button><button type="button" class="btn btn-primary" onclick="nextQuestion(4)">下一题</button></div>
+            </div>
+            <div class="question" id="q5">
+                <span class="question-number">第 5 题</span><span class="question-type">多选题</span><span class="required">*</span>
+                <h3>陈年老酒还是新鲜纯酿？选择电影年代</h3>
+                <div class="options">
+                    <label class="option"><input type="checkbox" name="q5" value="all"><span>都行, ALL</span></label>
+                    <label class="option"><input type="checkbox" name="q5" value="classic"><span>老经典 1970以前</span></label>
+                    <label class="option"><input type="checkbox" name="q5" value="modern"><span>现代化 1970-1990</span></label>
+                    <label class="option"><input type="checkbox" name="q5" value="millennium"><span>千禧年 1990-2010</span></label>
+                    <label class="option"><input type="checkbox" name="q5" value="recent10"><span>近十年 2010-至今</span></label>
+                    <label class="option"><input type="checkbox" name="q5" value="recent5"><span>近5年</span></label>
+                </div>
+                <div class="btn-container"><button type="button" class="btn btn-secondary" onclick="prevQuestion(5)">上一题</button><button type="button" class="btn btn-primary" onclick="nextQuestion(5)">下一题</button></div>
+            </div>
+            <div class="question" id="q6">
+                <span class="question-number">第 6 题</span><span class="question-type">多选题</span><span class="required">*</span>
+                <h3>地区就是风格，地区就是特色，选择你的目的地</h3>
+                <div class="options">
+                    <label class="option"><input type="checkbox" name="q6" value="all"><span>都可以，ALL</span></label>
+                    <label class="option"><input type="checkbox" name="q6" value="大陆"><span>大陆</span></label>
+                    <label class="option"><input type="checkbox" name="q6" value="hk"><span>中国香港</span></label>
+                    <label class="option"><input type="checkbox" name="q6" value="tw"><span>中国台湾</span></label>
+                    <label class="option"><input type="checkbox" name="q6" value="kr"><span>韩国</span></label>
+                    <label class="option"><input type="checkbox" name="q6" value="jp"><span>日本</span></label>
+                    <label class="option"><input type="checkbox" name="q6" value="ym"><span>英美</span></label>
+                    <label class="option"><input type="checkbox" name="q6" value="eu"><span>欧洲：法国，意大利，德国等</span></label>
+                    <label class="option"><input type="checkbox" name="q6" value="niche"><span>小众：印度，巴西，东南亚，伊朗等</span></label>
+                </div>
+                <div class="btn-container"><button type="button" class="btn btn-secondary" onclick="prevQuestion(6)">上一题</button><button type="submit" class="btn btn-primary">提交问卷</button></div>
+            </div>
+        </form>
+        <div class="result-container" id="resultContainer">
+            <h2>🎬 问卷已提交！</h2>
+            <p>感谢您的参与，正在为您匹配最佳电影...</p>
+            <div id="resultSummary"></div>
+            <div id="movieResults" class="movie-grid"></div>
+        </div>
+    </div>
+<script>
+const posterData = {
+  "赌圣": "https://image.tmdb.org/t/p/w500/499lpFBmfvKgqxROaP1PiUkFja5.jpg",
+  "美国工厂": "https://image.tmdb.org/t/p/w500/7jH3dQOJ3CHMrp9tWsI3rRCDiaD.jpg",
+  "花样年华": "https://image.tmdb.org/t/p/w500/1Z32pKrmWW2nkLFYGoc79MzJin6.jpg",
+  "钢的琴": "https://image.tmdb.org/t/p/w500/tLqr5LHYjxtPBIeyok3TGMIqWUD.jpg",
+  "现代启示录": "https://image.tmdb.org/t/p/w500/3HrefgjXZTY5PZkhFBBLq6Rpxaa.jpg",
+  "海上钢琴师": "https://image.tmdb.org/t/p/w500/le7jQ6Sc3xEUvosHXJojDMR6EnE.jpg",
+  "降临": "https://image.tmdb.org/t/p/w500/9ontErpaTQ5m3EuAHiIElP90xjg.jpg",
+  "头文字D": "https://image.tmdb.org/t/p/w500/vicFbhLGdF9cK1S1OS2zN0rjE1G.jpg",
+  "国产凌凌漆": "https://image.tmdb.org/t/p/w500/sSO5gJLMwLQ6r3znQ5R6GQE3iAB.jpg",
+  "纽约的一个雨天": "https://image.tmdb.org/t/p/w500/97V77JTCrm3P3WPy0FrXcsmjHsP.jpg",
+  "爱乐之城": "https://image.tmdb.org/t/p/w500/wEOWf7ahe1yeDkng1AxIcuIXcB.jpg",
+  "疯狂的赛车": "https://image.tmdb.org/t/p/w500/eOA1kBmrapjjuDIvogqAJyMruA2.jpg",
+  "喜剧之王": "https://image.tmdb.org/t/p/w500/m24EbHxT9NGYEkOlu29YcLOgjgK.jpg",
+  "环太平洋": "https://image.tmdb.org/t/p/w500/zZdNPXlOi6uMH0h1ZVPuJ2S19Zb.jpg",
+  "英雄": "https://image.tmdb.org/t/p/w500/1NBtOH3KPU9UUp1vzVHJ8qzdW88.jpg",
+  "我是传奇": "https://image.tmdb.org/t/p/w500/nzXkU5HJPDAm3UhnX1DWcui9Mer.jpg",
+  "本杰明·巴顿奇事": "https://image.tmdb.org/t/p/w500/ir4quKlGux2qsghW7ltGRDn3mrJ.jpg",
+  "小武": "https://image.tmdb.org/t/p/w500/pN92regSqfx7h2K7bXgQpmoneMX.jpg",
+  "濑户内海": "https://image.tmdb.org/t/p/w500/8HFwzoTf58eHVInBSnXHO4iKox6.jpg",
+  "功夫熊猫3": "https://image.tmdb.org/t/p/w500/1lIojkLuYEqX1QjhnKvqapGHNLQ.jpg",
+  "寄生虫": "https://image.tmdb.org/t/p/w500/nwTQE4vWe6NoFSEgxGu4hO9J4Tv.jpg",
+  "小鬼当家": "https://image.tmdb.org/t/p/w500/isk2N65V1QrtgZqK2ZrkgF2Td0Z.jpg",
+  "精武英雄": "https://image.tmdb.org/t/p/w500/zgZmZg0Q6JWfLM76tzlGfu9V0c9.jpg",
+  "沉默的羔羊": "https://image.tmdb.org/t/p/w500/guKREBLV4nSzT52rKAjHFjSjhsL.jpg",
+  "流浪地球2": "https://image.tmdb.org/t/p/w500/cAS2e9hUwu6Ydsx7byXj16H00Ai.jpg",
+  "小偷家族": "https://image.tmdb.org/t/p/w500/kaX3NJ5umSF4CJqDthyXtpDAMsX.jpg",
+  "明日边缘": "https://image.tmdb.org/t/p/w500/pBmA5w8lPl2eXW6FQ7Jgj0P2yI4.jpg",
+  "博物馆奇妙夜": "https://image.tmdb.org/t/p/w500/fqY7JmrLQtR4DWMqRGSy7Dxai2x.jpg",
+  "奥本海默": "https://image.tmdb.org/t/p/w500/a6v21Mgz2w6OQL7ezkQxGbGA92W.jpg",
+  "影": "https://image.tmdb.org/t/p/w500/tavRK9y9yGuBUQpXIXgocqFHx72.jpg",
+  "重返十七岁": "https://image.tmdb.org/t/p/w500/ogC9PcXG0DJyoZPGVhlYoSIymj0.jpg",
+  "三块广告牌": "https://image.tmdb.org/t/p/w500/5WO5B3lGxGPhwvrgrYLqgWIb6hR.jpg",
+  "毒战": "https://image.tmdb.org/t/p/w500/ftaGCTVwqYSXDarJFO3TlZV9BaY.jpg",
+  "怦然心动": "https://image.tmdb.org/t/p/w500/4Nu5blbEXzNm58UKVVZ9qhe3O3y.jpg",
+  "唐伯虎点秋香": "https://image.tmdb.org/t/p/w500/bwraKL2xO66M1mTIf2Oo7HPaXws.jpg",
+  "荒野猎人": "https://image.tmdb.org/t/p/w500/dZCs7QYYdK3JM1v3mE1STdHi1ap.jpg",
+  "无间道风云": "https://image.tmdb.org/t/p/w500/aiFgndjUBZA9MiMGAuIVxyNqTE5.jpg",
+  "赌神": "https://image.tmdb.org/t/p/w500/mLhAiKDxayWKsoRHYELpnkqvcXK.jpg",
+  "穆赫兰道": "https://image.tmdb.org/t/p/w500/jCN0VmieZmevoJUS3Nw05ROzVw5.jpg",
+  "集结号": "https://image.tmdb.org/t/p/w500/xaWLv99b018LUhaHCbKXQqeKQku.jpg",
+  "老男孩": "https://image.tmdb.org/t/p/w500/2Kj88PyDqG0DSGv0m3LeSweoVVY.jpg",
+  "罗小黑战记": "https://image.tmdb.org/t/p/w500/4efytN4Bki4VlqnAMjsWdEGj4Sb.jpg",
+  "利刃出鞘": "https://image.tmdb.org/t/p/w500/soVlOSruwc0xibwZ28vhvS80ur6.jpg",
+  "色，戒": "https://image.tmdb.org/t/p/w500/7v32qseAVpm7aBpemya9MvotbCz.jpg",
+  "逃学威龙2": "https://image.tmdb.org/t/p/w500/1Ir2fDgksHi0taOldB9E2roAZ4M.jpg",
+  "突袭": "https://image.tmdb.org/t/p/w500/t5KjYZTYyWWfnBKBQllkH4NuANK.jpg",
+  "生化危机": "https://image.tmdb.org/t/p/w500/8ao1cdtHrWP9ZksdZBR1CUG8lzw.jpg",
+  "爱尔兰人": "https://image.tmdb.org/t/p/w500/boNySV8Y7PXTtTfXMIcZqBRy3Sr.jpg",
+  "少年的你": "https://image.tmdb.org/t/p/w500/bjhoWPRihKSQNbqxvQgcEkOVN3j.jpg",
+  "白日梦想家": "https://image.tmdb.org/t/p/w500/i2uL7cpQvrKoHkelXjICdud6ZIA.jpg",
+  "爱在黎明破晓前": "https://image.tmdb.org/t/p/w500/5gisRHtmLULKXHthDvez9DxdlYm.jpg",
+  "杀死一只知更鸟": "https://image.tmdb.org/t/p/w500/3CgRuvGhKgD9u2ApG5DgMdsrYGu.jpg",
+  "黄飞鸿之三：狮王争霸": "https://image.tmdb.org/t/p/w500/usp5fauQTewkYWOpvyMtlVRwu1c.jpg",
+  "谍影重重3": "https://image.tmdb.org/t/p/w500/gQbM1rzdYukWkNxbzHJQJBCbx7A.jpg",
+  "敢死队3": "https://image.tmdb.org/t/p/w500/ughvJOxaDxHKB9lk4RHgrNxuRki.jpg",
+  "我不是药神": "https://image.tmdb.org/t/p/w500/qrhEWQjR3AyMbyy5l3vFuwA576W.jpg",
+  "致命魔术": "https://image.tmdb.org/t/p/w500/5DMDkeRfgISRqwxgrX9McAYwu6A.jpg",
+  "霍比特人3：五军之战": "https://image.tmdb.org/t/p/w500/nng0r6rieq2NToIdc9l7psYQ69T.jpg",
+  "初吻": "https://image.tmdb.org/t/p/w500/7o3daWQuKnPCjWq80zdH9wui9yK.jpg",
+  "福音战士新剧场版：序": "https://image.tmdb.org/t/p/w500/hEu9QLy1a7ieHydN1LNvAEkYAgS.jpg",
+  "秋刀鱼之味": "https://image.tmdb.org/t/p/w500/lia3Lk8AgdtU9SaSq59jANDj3vh.jpg",
+  "第六感生死缘": "https://image.tmdb.org/t/p/w500/89bhR8v9mHAdDFO0XVq4YMwVH1V.jpg",
+  "惊天魔盗团2": "https://image.tmdb.org/t/p/w500/cNKpcoqjXIW2NKTLWD72bE5RUZl.jpg",
+  "双姝奇缘": "https://image.tmdb.org/t/p/w500/7SLDzyaC1AvF31T3GFxytMuQuZh.jpg",
+  "98古惑仔之龙争虎斗": "https://image.tmdb.org/t/p/w500/8t86BIBKo8IuhsJPfIK6sccZq7k.jpg",
+  "T省的84·85年": "https://image.tmdb.org/t/p/w500/4kHpJiZnDoqKzIMztUSnQkCieza.jpg",
+  "巴黎夏日": "https://image.tmdb.org/t/p/w500/vot22JtGpSEVeXbCV77mtWbjxei.jpg",
+  "夜·店": "https://image.tmdb.org/t/p/w500/z2uElJb1FEm0fwfkSRxq1KtLmLa.jpg",
+  "黎明的一切": "https://image.tmdb.org/t/p/w500/e80D8IWg4ZfKQIO6hInuZpZlbrs.jpg",
+  "加勒比海盗5：死无对证": "https://image.tmdb.org/t/p/w500/3Yven9ZP7Ltk5gJ88tCfQjfAyMF.jpg",
+  "三个老枪手": "https://image.tmdb.org/t/p/w500/z6GP2WgYvkdqcCkQupe8lBJBpsS.jpg",
+  "晒后假日": "https://image.tmdb.org/t/p/w500/4vpzjJecBzkLJXJry0wjqNN5jpG.jpg",
+  "所罗门的伪证前篇：事件": "https://image.tmdb.org/t/p/w500/oETeJoSFFxgx9ZiVewKdBbssAzR.jpg",
+  "方形": "https://image.tmdb.org/t/p/w500/fvBcy8kK5FjKahvpqgvXk915lwf.jpg",
+  "公民凯恩": "https://image.tmdb.org/t/p/w500/mpmR4l6okxdBFtsvICa5IdpMpBn.jpg",
+  "黄昏双镖客": "https://image.tmdb.org/t/p/w500/pMNuoBcyTmGEUvBEAFaQ1ynJ7cf.jpg",
+  "赌侠2：上海滩赌圣": "https://image.tmdb.org/t/p/w500/y9lX3fQZTquRHS6fLqGopdM4rKs.jpg",
+  "8英里": "https://image.tmdb.org/t/p/w500/4DcjAvOnHSmcNw65NgmDB7lCyct.jpg",
+  "封神第一部：朝歌风云": "https://image.tmdb.org/t/p/w500/n3Vy8oJEGqvaFurE7e7QJbF4mGs.jpg",
+  "永远的车神": "https://image.tmdb.org/t/p/w500/nZbLCbRoP6iJq5sr8daHQzjnzFh.jpg",
+  "敢梦敢当": "https://image.tmdb.org/t/p/w500/qYyExHYJ5kPOfR3wurdzMvl7vmO.jpg",
+  "录取通知": "https://image.tmdb.org/t/p/w500/lmGodx0uTNqhWSmVLTK88mwXlfZ.jpg",
+  "疾速追杀2": "https://image.tmdb.org/t/p/w500/t4Rrmeo8C4nl8ZOG3o00D9RLaqt.jpg",
+  "天鹰战士：最后的冲击": "https://image.tmdb.org/t/p/w500/dhvOX84DwAp1LSe2r1jCbjBGBtB.jpg",
+  "斯巴达300勇士": "https://image.tmdb.org/t/p/w500/tMn33BoJ0uiGZs1xnqZDjgSYrIl.jpg",
+  "性爱宝典": "https://image.tmdb.org/t/p/w500/A1ZNhNd8FV8kCW39OeDelokT0tv.jpg",
+  "谍影重重2": "https://image.tmdb.org/t/p/w500/kePCwAfcT5f2buKaGMsJs1wFYUM.jpg",
+  "赤道": "https://image.tmdb.org/t/p/w500/iSPiiorStTUgOJjxhCi3Q8csA7c.jpg",
+  "傻瓜入狱记": "https://image.tmdb.org/t/p/w500/dT7cKFxsuHzSnDBxKeP5acoIpWZ.jpg",
+  "最后的武士": "https://image.tmdb.org/t/p/w500/66oczdOdUZMhhrZ9cQ8fdsFlDfX.jpg",
+  "极恶非道": "https://image.tmdb.org/t/p/w500/fC0DHRJnAAsPctGkfyWtNuQqukN.jpg",
+  "圣诞快乐": "https://image.tmdb.org/t/p/w500/wQldU9HSVa3lCAp7RSsENe8alF6.jpg",
+  "新精武门1991": "https://image.tmdb.org/t/p/w500/dOXchmNwK4Xzqjip94W7dUZGMpl.jpg",
+  "教父3": "https://image.tmdb.org/t/p/w500/p72l3ooMr3FWACrVxMJ1nXqWYr6.jpg",
+  "黄金三镖客": "https://image.tmdb.org/t/p/w500/fKp0a1PinDvVB2gRyKKeLDMXQD8.jpg",
+  "赌城风云": "https://image.tmdb.org/t/p/w500/9gzACVmDnQed5hSrNguM4L5hsxQ.jpg",
+  "变相怪杰": "https://image.tmdb.org/t/p/w500/m3zVqD2RCTPJyl1VEJ0f4MA85Fh.jpg",
+  "横空出世": "https://image.tmdb.org/t/p/w500/6dINOOqXHjRwHHX0gDq2PE2irp5.jpg",
+  "李米的猜想": "https://image.tmdb.org/t/p/w500/xrue2NK4puLbppDVURmoKu4aPDF.jpg",
+  "少数派报告": "https://image.tmdb.org/t/p/w500/jbqftAHMdtCLhCLGFiOKQwN8zlN.jpg",
+  "安妮·霍尔": "https://image.tmdb.org/t/p/w500/dEtjPywhDbAXYjoFfhBC4U9unU7.jpg",
+  "007：大战皇家赌场": "https://image.tmdb.org/t/p/w500/htj7NS9tsiwXYvPpIhl5E9brVNW.jpg",
+  "冰川时代": "https://image.tmdb.org/t/p/w500/pfC2zftvTWljvwiB3uvZ55Vedb7.jpg",
+  "志明与春娇": "https://image.tmdb.org/t/p/w500/wZfY6tKADDEdx9BZen0vh9FTKcj.jpg",
+  "西线无战事": "https://image.tmdb.org/t/p/w500/lPKjAxhaRmn4P0WU2moX0ytGj7z.jpg",
+  "地心引力": "https://image.tmdb.org/t/p/w500/8iPnmXqknVGlDmhhJvp41QIrSd0.jpg",
+  "绅士们": "https://image.tmdb.org/t/p/w500/etH77OAqJBDOrfXSRzkfjtNdmCu.jpg",
+  "华尔街之狼": "https://image.tmdb.org/t/p/w500/qfkr8Ka5GZIKkdd7lTgtcIvvYZn.jpg",
+  "百万英镑": "https://image.tmdb.org/t/p/w500/3lLV1GrL5Qi1ERJ2sKUIeo5N4QR.jpg",
+  "心动": "https://image.tmdb.org/t/p/w500/4Nu5blbEXzNm58UKVVZ9qhe3O3y.jpg",
+  "猩球崛起": "https://image.tmdb.org/t/p/w500/54pptnrBIDuh9klyUSsn4DImvO9.jpg",
+  "有话好好说": "https://image.tmdb.org/t/p/w500/ryK7r4cVCHNLUBAbvtpuOwhAecO.jpg",
+  "无名之辈": "https://image.tmdb.org/t/p/w500/j8t7gbWj0u2EOVuXNaHYJEBMfn6.jpg",
+  "美国队长3": "https://image.tmdb.org/t/p/w500/oAvc2KYxpVnWizewBmp170QIY8k.jpg",
+  "普通事故": "https://image.tmdb.org/t/p/w500/zvxkvr2B84gR5rblNuCPupEneKW.jpg",
+  "岁月神偷": "https://image.tmdb.org/t/p/w500/wEAfMDLSOHISjlWD9CNZPzx5iH9.jpg",
+  "美国往事": "https://image.tmdb.org/t/p/w500/mYvSMWFsZnKYLWomUIbbVSoKsL.jpg",
+  "情人": "https://image.tmdb.org/t/p/w500/5YR5wRs7OhKYCnhA9OJK0MVAjEP.jpg",
+  "新世界": "https://image.tmdb.org/t/p/w500/mKvluJqCAsqRFeOwzfRN1yvNqBn.jpg",
+  "2001太空漫游": "https://image.tmdb.org/t/p/w500/bO7J2LmtDYLyyBoOBeioYjp0VPl.jpg",
+  "阿诺拉": "https://image.tmdb.org/t/p/w500/1N5f4lhXxLGNrjcokJmWCbcTPd0.jpg",
+  "霍比特人2：史矛革之战": "https://image.tmdb.org/t/p/w500/gKjwAQt1q2M3P2WSjpt5NmIck1v.jpg",
+  "周处除三害": "https://image.tmdb.org/t/p/w500/b5P8eg7u4XgDSYNF6da17CcZy2d.jpg",
+  "加勒比海盗": "https://image.tmdb.org/t/p/w500/72vRdR3iT2vv1ZpYmveOvnFJgJk.jpg",
+  "疯狂动物城2": "https://image.tmdb.org/t/p/w500/8dUcTbuYgqUd3Yp88zA7x6w3Zrm.jpg",
+  "泰迪熊2": "https://image.tmdb.org/t/p/w500/3Uw97cbp87TAwNnIyVf8AKYUMlU.jpg",
+  "荒野大镖客": "https://image.tmdb.org/t/p/w500/dU8VVSlgqmBR18k87rBpjIMb7tR.jpg",
+  "当幸福来敲门": "https://image.tmdb.org/t/p/w500/vxj2k0168d7K3pih7Aw6kqvvLcN.jpg",
+  "美国丽人": "https://image.tmdb.org/t/p/w500/lzQSq5TDstu0J9KVkXmqbrVDs1k.jpg",
+  "福音战士新剧场版：Q": "https://image.tmdb.org/t/p/w500/zLX11AWDNPW88f6zAqlDhNYbWyg.jpg",
+  "寻梦环游记": "https://image.tmdb.org/t/p/w500/zrhUypo2z3aRX9htuzGpoVWE4jo.jpg",
+  "杰出公民": "https://image.tmdb.org/t/p/w500/678fXn7RoCkQnPcFrAgRaTVGBT9.jpg",
+  "老无所依": "https://image.tmdb.org/t/p/w500/wU3AcctuimVQ4POm4HtVQCjJEVa.jpg",
+  "咖喱辣椒": "https://image.tmdb.org/t/p/w500/zPHaPTGOmwABfQD1zUd8MDC1tlZ.jpg",
+  "破·地狱": "https://image.tmdb.org/t/p/w500/5LLcTRVm8LP7Bbyddnxibcyeuvy.jpg",
+  "她": "https://image.tmdb.org/t/p/w500/bSNrzFnI6JMgUd6Ce9gEgSxxY2V.jpg",
+  "鸟人": "https://image.tmdb.org/t/p/w500/rUa1QaHw0esANyp5E4slMV9mBak.jpg",
+  "无耻混蛋": "https://image.tmdb.org/t/p/w500/5j2CTOn2uggMAxPUg9JsxHmqCIU.jpg",
+  "这个杀手不太冷静": "https://image.tmdb.org/t/p/w500/6sNoEgjNkfAOlqZ5XsPb9jwdepD.jpg",
+  "烈日灼心": "https://image.tmdb.org/t/p/w500/hD2c87a0ABANT3TETlSyUHqThRU.jpg",
+  "夏洛特烦恼": "https://image.tmdb.org/t/p/w500/zaDitWyV81WOg2tiujj6kxEFYtZ.jpg",
+  "卡萨布兰卡": "https://image.tmdb.org/t/p/w500/jBPmLDRdGfrduv0h5SoNC0I68l0.jpg",
+  "分裂": "https://image.tmdb.org/t/p/w500/yUY0lT3imnCdoEBCjPhNyjdmel1.jpg",
+  "奇异博士": "https://image.tmdb.org/t/p/w500/kqXM1TKDoBHtTvmn0Bf1xL6DMDr.jpg",
+  "黄飞鸿": "https://image.tmdb.org/t/p/w500/y3b9U4JYHhd60Q9g7ZYmPiyvlbP.jpg",
+  "海王": "https://image.tmdb.org/t/p/w500/6gAY4hx4DKzYvSFixL3thCf7hxS.jpg",
+  "罗拉快跑": "https://image.tmdb.org/t/p/w500/o7VM8ohqXK6JEAvglJ304xNzIaE.jpg",
+  "疯狂的麦克斯4：狂暴之路": "https://image.tmdb.org/t/p/w500/jGMjF2SRawSsp8taI7BL8cC2Gp7.jpg",
+  "少林足球": "https://image.tmdb.org/t/p/w500/rwfeeT02j1z5SBgJOH2eOwNCNQO.jpg",
+  "极恶非道2": "https://image.tmdb.org/t/p/w500/unwwJRHiTJi5ytWKSbTWx9muN8Q.jpg",
+  "春娇救志明": "https://image.tmdb.org/t/p/w500/oJlIKzGXk8D8SFaRcDpc5DmDNlE.jpg",
+  "天伦之旅": "https://image.tmdb.org/t/p/w500/nWCAegIf9YOKjaQvS28Kr9Irq01.jpg",
+  "边境杀手": "https://image.tmdb.org/t/p/w500/dO4Q7KdBoNXxkEOezhCC5sIxlD2.jpg",
+  "看不见的客人": "https://image.tmdb.org/t/p/w500/xh32R4QAARCgazSQUgVd0NdrnIk.jpg",
+  "阿凡达": "https://image.tmdb.org/t/p/w500/d5jW601WKpT1yTwWsJcYvUwl8cB.jpg",
+  "推手": "https://image.tmdb.org/t/p/w500/e0iPSzG0Q5Vvo0M2CfINMEuxrfL.jpg",
+  "北京遇上西雅图": "https://image.tmdb.org/t/p/w500/4Pnbh3KONTuH0wm6ZZYZgoFKS1U.jpg",
+  "神话": "https://image.tmdb.org/t/p/w500/iQKlRLw0WEkKcN3bVyu8aPjbaXp.jpg",
+  "狂飙": "https://image.tmdb.org/t/p/w500/lMkW3CqS09KwLJ8k0iyJWk9FCPO.jpg",
+  "逃学威龙3之龙过鸡年": "https://image.tmdb.org/t/p/w500/dAnK8EUrqwI5vkHPDqJc4cmBiSR.jpg",
+  "火星救援": "https://image.tmdb.org/t/p/w500/jSO18fo13NCZ6oAD2tBGVnUwWbr.jpg",
+  "所罗门的伪证后篇：审判": "https://image.tmdb.org/t/p/w500/jJMUDdwfRaGdptv4hF3iYbgvzhB.jpg",
+  "后会无期": "https://image.tmdb.org/t/p/w500/uDAQEq5uLeTJoY2ID4MUZeeVGIC.jpg",
+  "风声": "https://image.tmdb.org/t/p/w500/s59XBcBHgiJhi78srsdXIHwmHPS.jpg",
+  "半个喜剧": "https://image.tmdb.org/t/p/w500/soSCFMWppACEbNqeKn2679liFyv.jpg",
+  "黑社会": "https://image.tmdb.org/t/p/w500/kEiylGG220CLiRUss1vaFKsm15Z.jpg",
+  "冲突": "https://image.tmdb.org/t/p/w500/76rLcn53Fjdh4Dji9EIeJ98aYj1.jpg",
+  "海蒂和爷爷": "https://image.tmdb.org/t/p/w500/kz4tMH2fwH5XlZYpGWnNkKECOA9.jpg",
+  "绣春刀": "https://image.tmdb.org/t/p/w500/6clhNv8twYzM27e4QPW9FKdkIND.jpg",
+  "征婚启事": "https://image.tmdb.org/t/p/w500/3xwkFTlDEW4ekAzl72LSFjQpnt4.jpg",
+  "王牌贱谍：格林斯比": "https://image.tmdb.org/t/p/w500/447atqXpN8dd6eJpVuvdMYIgQOh.jpg",
+  "人在囧途": "https://image.tmdb.org/t/p/w500/jfi8b4IDXkVSZcsfAIGHhO5oPbc.jpg",
+  "再次出发之纽约遇见你": "https://image.tmdb.org/t/p/w500/fuFl2Se8EBsGKnLli0whkpfSq85.jpg",
+  "泰迪熊": "https://image.tmdb.org/t/p/w500/3Uw97cbp87TAwNnIyVf8AKYUMlU.jpg",
+  "手机": "https://image.tmdb.org/t/p/w500/vLdxjtu88sATLyT7qmqws22ditq.jpg",
+  "铁雨": "https://image.tmdb.org/t/p/w500/pC3Mcz2TPuXIkTrd8bolUgBm9GV.jpg",
+  "驯龙高手": "https://image.tmdb.org/t/p/w500/s8BEZ7TsipeKhWM5UiDJrlC8Drf.jpg",
+  "走走停停": "https://image.tmdb.org/t/p/w500/73GxpIsOqcFg6kH6aEM6an68X5n.jpg",
+  "热情如火": "https://image.tmdb.org/t/p/w500/hVIKyTK13AvOGv7ICmJjK44DTzp.jpg",
+  "推拿": "https://image.tmdb.org/t/p/w500/th2CqomN4O9Wn6sI91bhWpJx7V9.jpg",
+  "卧虎藏龙": "https://image.tmdb.org/t/p/w500/28FX5rCNo6p602DzgPOTNZjyMPh.jpg",
+  "一一": "https://image.tmdb.org/t/p/w500/vJpkOAjW84OZO4CGYKGmHKjVosc.jpg",
+  "疤面煞星": "https://image.tmdb.org/t/p/w500/rlLBiXufneoG2XRS9BV2UIhzTZy.jpg",
+  "起跑线": "https://image.tmdb.org/t/p/w500/3mvLVh44IeN4pMCji9kSsf0GKEV.jpg",
+  "后窗": "https://image.tmdb.org/t/p/w500/tahvf0JgCJH8UbBwqIUrCpOhvrv.jpg",
+  "鸿门宴传奇": "https://image.tmdb.org/t/p/w500/7OCRKT6hwX4lRct5AjjU5YN83rX.jpg",
+  "七十二家房客": "https://image.tmdb.org/t/p/w500/9DnuqdTXfHptJqcCxZ9na31WBUe.jpg",
+  "荒蛮故事": "https://image.tmdb.org/t/p/w500/kUpTjBgmEmoAATPWyVcG875j5Wz.jpg",
+  "黑鹰坠落": "https://image.tmdb.org/t/p/w500/rlN9lSiXp6Vw9K3UPzRGL6M1hL4.jpg",
+  "宇宙探索编辑部": "https://image.tmdb.org/t/p/w500/uGc7huL0IQbZw5JP2RUIIL0f23W.jpg",
+  "97家有喜事": "https://image.tmdb.org/t/p/w500/2b4H77d8QRTZYXBwzYtn2ta5uZa.jpg",
+  "罗曼蒂克消亡史": "https://image.tmdb.org/t/p/w500/rbHNAipvJADWkcezqBbqRDqqdI0.jpg",
+  "落水狗": "https://image.tmdb.org/t/p/w500/x1GllvXBihASywINXxjk1hqdn0N.jpg",
+  "生死狙击": "https://image.tmdb.org/t/p/w500/oTLbDnWmPjq8qXVVAB6g0F2fbK9.jpg",
+  "非常嫌疑犯": "https://image.tmdb.org/t/p/w500/7HDY0yZxiM1uMTM1wLm6R0AuW4Z.jpg",
+  "摩登时代": "https://image.tmdb.org/t/p/w500/3OR9kt3TIjGoiMtv7OGwM6LGavC.jpg",
+  "哪吒之魔童闹海": "https://image.tmdb.org/t/p/w500/bTMf8M7rZ21fChGdtsZtJj4Dfqh.jpg",
+  "疾速追杀3": "https://image.tmdb.org/t/p/w500/amNxvSUMSJfwsCt6SrQwqw58E0M.jpg",
+  "战争之王": "https://image.tmdb.org/t/p/w500/s9G6AFTi6tzzpzekijKECUB1ayW.jpg",
+  "钢铁侠2": "https://image.tmdb.org/t/p/w500/p9gqculVqhULhdzQXaqN1xd8FUP.jpg",
+  "股疯": "https://image.tmdb.org/t/p/w500/5mCwVOIU5LNbGKsDy7n12w0ZqQj.jpg",
+  "伴我同行": "https://image.tmdb.org/t/p/w500/tZfxcKsxeXkUR1pqxHrA3QPjDB8.jpg",
+  "霍比特人1：意外之旅": "https://image.tmdb.org/t/p/w500/iFC48OTg5kRK0qPLGA4T43G0moN.jpg",
+  "银翼杀手2049": "https://image.tmdb.org/t/p/w500/sxA89XGotN9c5u5O1GWpbYYX3Ks.jpg",
+  "97古惑仔战无不胜": "https://image.tmdb.org/t/p/w500/e6ZGvYxeRIz3kZnFUmESoU10TmI.jpg",
+  "这个男人来自地球": "https://image.tmdb.org/t/p/w500/6r3OUI4GC8i7nmTEa4i6fe3KKqW.jpg",
+  "师兄撞鬼": "https://image.tmdb.org/t/p/w500/nQA0TrzsjZctGVHXRHGqlhOp4L8.jpg",
+  "玉女风流": "https://image.tmdb.org/t/p/w500/yWQE227ub1frfnjP5HZy0wLF0wu.jpg",
+  "教父2": "https://image.tmdb.org/t/p/w500/4J8jUmjgKPggRPJqqdkjWCj2k0D.jpg",
+  "春娇与志明": "https://image.tmdb.org/t/p/w500/lElhfjGuzerP73VbOOWT8Ttros1.jpg",
+  "魅影缝匠": "https://image.tmdb.org/t/p/w500/63pHYo1oTmMJEaeUtIKEqIXxR6J.jpg",
+  "门徒": "https://image.tmdb.org/t/p/w500/trvRZ19px8zt58OOrqRwP2MXZ6z.jpg",
+  "赌侠": "https://image.tmdb.org/t/p/w500/3FfKY8ZHHRr7E0IIeu7pyB4dnIT.jpg",
+  "非诚勿扰": "https://image.tmdb.org/t/p/w500/5EJ3WXtAV0itREDaFM4GRhFSTh8.jpg",
+  "F1：狂飙飞车": "https://image.tmdb.org/t/p/w500/lMkW3CqS09KwLJ8k0iyJWk9FCPO.jpg",
+  "超级大坏蛋": "https://image.tmdb.org/t/p/w500/1eRWhgcM9NGXDl13i0dllshYlmI.jpg",
+  "血钻": "https://image.tmdb.org/t/p/w500/tGzefmrMBGAKSjrCa1nQu9jWOlb.jpg",
+  "鹿鼎记": "https://image.tmdb.org/t/p/w500/nUAaUvxsdLe0q2yyqpt6QCLz290.jpg",
+  "赤壁(下)": "https://image.tmdb.org/t/p/w500/yymD0UDuAQbQXXUZdbCGDJpMgLj.jpg",
+  "太阳照常升起": "https://image.tmdb.org/t/p/w500/jlcclHDPbyEoZDCcHYQ9SDo0fRf.jpg",
+  "唐人街探案": "https://image.tmdb.org/t/p/w500/zKQtRG6a53CI2NRi0gkrH3IoZ6D.jpg",
+  "哥斯拉": "https://image.tmdb.org/t/p/w500/zZcpMXkLPOhd7wy66U4m2RR6yvY.jpg",
+  "环太平洋：雷霆再起": "https://image.tmdb.org/t/p/w500/kVFL02Hf7Vgcx2HLeK6w3rldWbV.jpg",
+  "狂怒": "https://image.tmdb.org/t/p/w500/w66f7y4JTJQMX2s7inMDcAiLOIu.jpg",
+  "极恶非道3": "https://image.tmdb.org/t/p/w500/n1qHge3l4egGqDSJf2B8zuayAVm.jpg",
+  "射雕英雄传之东成西就": "https://image.tmdb.org/t/p/w500/x2ehXnTm65Ow9XutfAG5z1gC8as.jpg",
+  "精武门": "https://image.tmdb.org/t/p/w500/xWMfzwgrlg17vOzyHsWk93xhSaH.jpg",
+  "孤注一掷": "https://image.tmdb.org/t/p/w500/gjyqQD5LsNOiVIXuczw9joqjiKQ.jpg",
+  "科比的缪斯": "https://image.tmdb.org/t/p/w500/p9jpl4brgiymBSBod61hAV7ONKn.jpg",
+  "加勒比海盗2：亡灵的宝藏": "https://image.tmdb.org/t/p/w500/72vRdR3iT2vv1ZpYmveOvnFJgJk.jpg",
+  "弱点": "https://image.tmdb.org/t/p/w500/sko170DlYd5wAjxCUcDcn1lvNSA.jpg",
+  "金刚狼": "https://image.tmdb.org/t/p/w500/nSpk8U35rPVlMMfZ1uxHnbC14Nd.jpg",
+  "天书奇谭": "https://image.tmdb.org/t/p/w500/u4zkRCguNF9N0WdfBEZ9aQwlhsv.jpg",
+  "赤壁(上)": "https://image.tmdb.org/t/p/w500/rSz4W70caojyBAIUaWQnifB8JXv.jpg",
+  "扬名立万": "https://image.tmdb.org/t/p/w500/8z7IptdlKjox7BIiwNwSdSV68HP.jpg",
+  "洛奇2": "https://image.tmdb.org/t/p/w500/amlcyPBYH9mcjGVNGPwR4tqnZRX.jpg",
+  "雷神3：诸神黄昏": "https://image.tmdb.org/t/p/w500/hcE3W9QWPX84PU1fUEeVSZWj85b.jpg",
+  "热辣滚烫": "https://image.tmdb.org/t/p/w500/fI5BIp48yERyYhu7O6XlDT4puSZ.jpg",
+  "模仿游戏": "https://image.tmdb.org/t/p/w500/hqa3UAu3wdSeRUvfNzJTbuR3VgK.jpg",
+  "头号玩家": "https://image.tmdb.org/t/p/w500/546MvE18yfLXEBwWWsxE0f4xuMy.jpg",
+  "超凡蜘蛛侠2": "https://image.tmdb.org/t/p/w500/hBp6Gi5a4uXZzYuCmh5Xhc5qPst.jpg",
+  "大护法": "https://image.tmdb.org/t/p/w500/4BeWNciB0UHTBeSKF42nbteaTXM.jpg",
+  "蜘蛛侠：英雄无归": "https://image.tmdb.org/t/p/w500/e2LLmI5wKIrWGAy9Of3yyWu7Szn.jpg",
+  "怒火·重案": "https://image.tmdb.org/t/p/w500/wG1cLklLHazBvFEka7MJmcqY4O9.jpg",
+  "神出鬼没": "https://image.tmdb.org/t/p/w500/sKqgaYbppi8tAGgazbexUyZbOSd.jpg",
+  "哈利·波特与魔法石": "https://image.tmdb.org/t/p/w500/4oglmTTSAZb9FSO3IFuMK8F7qQ3.jpg",
+  "放声大笑LOL": "https://image.tmdb.org/t/p/w500/AlnBUoKzzPnczrzzxuh0SYwDa3Z.jpg",
+  "生化危机5：惩罚": "https://image.tmdb.org/t/p/w500/3YDC4iubQh1ypBsd4kbwRai9rWD.jpg",
+  "霍元甲": "https://image.tmdb.org/t/p/w500/hYx3OBShyRe4YnSkf80CdniosHk.jpg",
+  "007：大破量子危机": "https://image.tmdb.org/t/p/w500/oxkbE3w6sp3ZkAuu5GDKFAlWvwN.jpg",
+  "大场面": "https://image.tmdb.org/t/p/w500/rZnKajqL1rLqvb41WxDvYDG5D0x.jpg",
+  "猩球崛起2：黎明之战": "https://image.tmdb.org/t/p/w500/bFCHdkiXTppqtqHXjpiSjpK5hxi.jpg",
+  "杀死比尔2": "https://image.tmdb.org/t/p/w500/hZnd71LcQXCMmL2Gf5jkKDWFisJ.jpg",
+  "22年后的自白": "https://image.tmdb.org/t/p/w500/5eU1BVHDoF8xBBn0tThPC9LhPvT.jpg",
+  "整蛊专家": "https://image.tmdb.org/t/p/w500/vXvySCcirZsf0z67x6ewd0l9RMm.jpg",
+  "机器管家": "https://image.tmdb.org/t/p/w500/wrs23eO0VEWwOQpXoOasMnlW9Y4.jpg",
+  "生化危机4：战神再生": "https://image.tmdb.org/t/p/w500/3XD5usCR7THPPiN8uomySnS5cZk.jpg",
+  "碟中谍3": "https://image.tmdb.org/t/p/w500/q02sHxLELPDIi9SeaeRAmFWUOgQ.jpg",
+  "雷神": "https://image.tmdb.org/t/p/w500/lrlePosrYqpkz51XKWNNXVkqR4n.jpg",
+  "奸情": "https://image.tmdb.org/t/p/w500/gKyvJ8u2US61pHR56C2DoVbwnu.jpg",
+  "人工智能": "https://image.tmdb.org/t/p/w500/gcg2f4ALMs5ohU4ksjf1XofNvSm.jpg",
+  "笑林小子2：新乌龙院": "https://image.tmdb.org/t/p/w500/mDh0X0NSPVTUsmPbwNV8IqPbapg.jpg",
+  "武状元苏乞儿": "https://image.tmdb.org/t/p/w500/1TufKkL3ygfm9o494vQNU90WXmq.jpg",
+  "龙的传人": "https://image.tmdb.org/t/p/w500/dpaaXVcZehzfaJtQsV05sDxhXKT.jpg",
+  "好莱坞往事": "https://image.tmdb.org/t/p/w500/vuhc6DAq53GFVOetuj0vDzI2bXf.jpg",
+  "那些年，我们一起追的女孩": "https://image.tmdb.org/t/p/w500/cgPxjRNxuzcsr9oGTJuCEf1c3Cy.jpg",
+  "了不起的盖茨比": "https://image.tmdb.org/t/p/w500/zWHFdKFZUMmWPxsxdfYJDgUt0Z0.jpg",
+  "万万没想到": "https://image.tmdb.org/t/p/w500/fFBBmyN37MnmmFbapGucY4Zznsn.jpg",
+  "生死时速": "https://image.tmdb.org/t/p/w500/rx3BDQ3jiUAJLjY8ehpF4xw8NLC.jpg",
+  "哥斯拉大战金刚": "https://image.tmdb.org/t/p/w500/kGziTMt9dVmAENcMYN2YUUjANrP.jpg",
+  "釜山行": "https://image.tmdb.org/t/p/w500/a31aMXYw3u2rfmzq4RDGvRtIMr1.jpg",
+  "穿过寒冬拥抱你": "https://image.tmdb.org/t/p/w500/ohSthoWbkAUuNlyioGAHS70GEez.jpg",
+  "夜王": "https://image.tmdb.org/t/p/w500/mYGhDzTRB8n45En5BQZVXcvE2p.jpg",
+  "霹雳先锋": "https://image.tmdb.org/t/p/w500/lEpv4B9uv5vqT0RFwphK2ibmQIF.jpg",
+  "流浪地球": "https://image.tmdb.org/t/p/w500/tXuQCgx69DxVgeTsU0TkruR3i9O.jpg",
+  "逃学威龙": "https://image.tmdb.org/t/p/w500/basxYBCKP2gYW1UN0o0wFOgEPk.jpg",
+  "四百击": "https://image.tmdb.org/t/p/w500/hEiTvA3E4rkYxZmyuImdWVkIsS6.jpg",
+  "醉拳": "https://image.tmdb.org/t/p/w500/lsipRqGufK6kLZviIoIEyXA7aMO.jpg",
+  "触不可及": "https://image.tmdb.org/t/p/w500/dqPRhuTFkSNEg3oOmE1CVBNYRkA.jpg",
+  "背水一战": "https://image.tmdb.org/t/p/w500/l9JJAeDxKEfoCUJU18wSAa45g9m.jpg",
+  "新龙门客栈": "https://image.tmdb.org/t/p/w500/t3YXnzkDugW6BCK4L7U9ctRfE4f.jpg",
+  "银河护卫队": "https://image.tmdb.org/t/p/w500/jMT8lBFvumcwSszkMJ31ebSop5U.jpg",
+  "小城之春": "https://image.tmdb.org/t/p/w500/eCtv3xw44b3eUE2LGTgmfmQopKf.jpg",
+  "暴疯语": "https://image.tmdb.org/t/p/w500/5W16R1wRX3nrBAlUnOyyFZQLZ7j.jpg",
+  "生化危机2：启示录": "https://image.tmdb.org/t/p/w500/3kyjgWU9hZdH9153IgatlRltX0Z.jpg",
+  "古惑仔2之猛龙过江": "https://image.tmdb.org/t/p/w500/jP24YcpaKOyoi590rCTiaD4H7IE.jpg",
+  "好东西": "https://image.tmdb.org/t/p/w500/kuQO3bcg17t9wDSUXHF1oBOkZVl.jpg",
+  "龙争虎斗": "https://image.tmdb.org/t/p/w500/n7gGekSZC6FqrgbicFZzxhqJNmq.jpg",
+  "冲出康普顿": "https://image.tmdb.org/t/p/w500/tOsrKiFjmJCsIyQvPswqMLLh2IE.jpg",
+  "芭比": "https://image.tmdb.org/t/p/w500/7dK4kaCB0KuHWQwFrw5w5OgYOnW.jpg",
+  "古惑仔之人在江湖": "https://image.tmdb.org/t/p/w500/vsHqZp4jy3sFDxGCPoGnlB2a4Aw.jpg",
+  "一战再战": "https://image.tmdb.org/t/p/w500/6cjr6NL1MQC8TKgoNmagSGUu3SK.jpg",
+  "赶尽杀绝": "https://image.tmdb.org/t/p/w500/zVUjtEAyRHn35AxzjFN8MioBli9.jpg",
+  "狗阵": "https://image.tmdb.org/t/p/w500/jFXcB5vOc1P2pu1EbjRumOcb62b.jpg",
+  "笑林小子": "https://image.tmdb.org/t/p/w500/rz2LVFEWRflbToMUsCj0KAFhRQf.jpg",
+  "头脑特工队": "https://image.tmdb.org/t/p/w500/gK3jUOpCRlL6uGPhN8PcARt8MZn.jpg",
+  "金刚狼2": "https://image.tmdb.org/t/p/w500/el0eaxBAIOCKqpofMqZR9ss2QgN.jpg",
+  "死亡诗社": "https://image.tmdb.org/t/p/w500/nnkoqpoziQTVNQRIHF8Ai6j9vTt.jpg",
+  "X战警：逆转未来": "https://image.tmdb.org/t/p/w500/cEa0ebJoGZ30Tioy9gwg3VNnert.jpg",
+  "东邪西毒": "https://image.tmdb.org/t/p/w500/jGbc7RFWqeKt9WMm0EE87jaILKb.jpg",
+  "青春派": "https://image.tmdb.org/t/p/w500/x1ZkDLydCpQ0zZZMpQdZ4QuiivQ.jpg",
+  "唐人街": "https://image.tmdb.org/t/p/w500/zKQtRG6a53CI2NRi0gkrH3IoZ6D.jpg",
+  "雷霆沙赞！": "https://image.tmdb.org/t/p/w500/cSo0rX3eGZGRg76D3VDl3V3ZAht.jpg",
+  "好家伙": "https://image.tmdb.org/t/p/w500/4W6gXVoNJKBCx2X1Jh5BQ17SAGN.jpg",
+  "驴得水": "https://image.tmdb.org/t/p/w500/mNNubNROlRsrt6IFVUKXFvZx2tF.jpg",
+  "指环王3：王者无敌": "https://image.tmdb.org/t/p/w500/kKUgYEOVebuu21N0KnQiGpIStiN.jpg",
+  "城市猎人": "https://image.tmdb.org/t/p/w500/7iwmy6ZAnKCFv2hmvwDlaFni6DS.jpg",
+  "超凡蜘蛛侠": "https://image.tmdb.org/t/p/w500/ppwZ5K8743c5iGEPsqCSCvlpy13.jpg",
+  "盗火线": "https://image.tmdb.org/t/p/w500/j54LgvBrKf8ULkHl7as5XDD3n48.jpg",
+  "哥斯拉大战金刚2：帝国崛起": "https://image.tmdb.org/t/p/w500/aN3JrkooSviHmiwFxjOSmuTZtga.jpg",
+  "黑衣人": "https://image.tmdb.org/t/p/w500/upsibpUARE0T6x0VPffWnakUEEA.jpg",
+  "北京遇上西雅图之不二情书": "https://image.tmdb.org/t/p/w500/cI9FMcbE7FotNYxeDptUG0QRASv.jpg",
+  "魔兽": "https://image.tmdb.org/t/p/w500/t884a4p3cxv86Vgi58QvaLfpKta.jpg",
+  "功夫之王": "https://image.tmdb.org/t/p/w500/8r0xTpVuEAVS54wxXZzLyOonfw1.jpg",
+  "绿皮书": "https://image.tmdb.org/t/p/w500/i5kSuadrODYA2INXDksBk6oAY66.jpg",
+  "蝙蝠侠：侠影之谜": "https://image.tmdb.org/t/p/w500/VwksWozHDudb7i1XBQBYeEfxiP.jpg",
+  "忠犬八公的故事": "https://image.tmdb.org/t/p/w500/bJY4HwYR7rrWBqY4t1XofjhGnVh.jpg",
+  "西北偏北": "https://image.tmdb.org/t/p/w500/49ub9q4SlNwGMq3TuivfynxYUGe.jpg",
+  "冰雪奇缘": "https://image.tmdb.org/t/p/w500/vMBtfmxa9KN8ituT6Y4m8xRP1kt.jpg",
+  "蝙蝠侠大战超人：正义黎明": "https://image.tmdb.org/t/p/w500/99awnNv2yHCeeMmCLpbwqhDLaLa.jpg",
+  "粒子狂热": "https://image.tmdb.org/t/p/w500/3MHs9BrHt6ZjlPvaL4CP1ULYV2Z.jpg",
+  "碟中谍4": "https://image.tmdb.org/t/p/w500/ylCVoXXp2CHUrWZILzo4qfUAYNw.jpg",
+  "百变星君": "https://image.tmdb.org/t/p/w500/tY6aDDL2k87z6beIHyHctj0Fg4S.jpg",
+  "毒液：致命守护者": "https://image.tmdb.org/t/p/w500/o89s4hH8ikimyrSfjc2GwLYP6Sw.jpg",
+  "扫毒": "https://image.tmdb.org/t/p/w500/nlMx1lclfOmrrSdATw9nynNEe86.jpg",
+  "生化危机3：灭绝": "https://image.tmdb.org/t/p/w500/qE08aDMYcAVxi09AfIrSLOKhFiA.jpg",
+  "煎饼侠": "https://image.tmdb.org/t/p/w500/rjFVYw6zAIfD6K1GyLDyKIaMuow.jpg",
+  "王牌特工：特工学院": "https://image.tmdb.org/t/p/w500/rtk93yrvMIBlTIDDG07o62N8Pm9.jpg",
+  "穿普拉达的女王": "https://image.tmdb.org/t/p/w500/76C6tTFrjibiLhTHgvPhVAQQ9nk.jpg",
+  "疯狂元素城": "https://image.tmdb.org/t/p/w500/cQMrVhtVmRBwl3YWCUoOCBBwlQu.jpg",
+  "美国队长": "https://image.tmdb.org/t/p/w500/57wqDSA7GXzUrupc4gKTTRrPwTy.jpg",
+  "跛豪": "https://image.tmdb.org/t/p/w500/7r18qzsS8OSmsosp3f1yCS6ZhET.jpg",
+  "人间色相": "https://image.tmdb.org/t/p/w500/hgniFeIE6qxyNGq4eNHw5eR3P6w.jpg",
+  "窃听风云2": "https://image.tmdb.org/t/p/w500/83lnSRxkKegcsUBv42e8hQHT8Kr.jpg",
+  "对话尼克松": "https://image.tmdb.org/t/p/w500/lZpRflNIP0OjRx6YydSiDH7L8Oy.jpg",
+  "逆行人生": "https://image.tmdb.org/t/p/w500/lEYQtKfNDyxr1ozwu2YYUTU8ZOD.jpg",
+  "老狐狸": "https://image.tmdb.org/t/p/w500/aJSfcq4AUpmKVaqlfkDIbq2J2kC.jpg",
+  "神偷奶爸": "https://image.tmdb.org/t/p/w500/3c5M7r3xRC54ebrwZCoCm8uuNXx.jpg",
+  "寻枪": "https://image.tmdb.org/t/p/w500/k6D74EQVvvxFJAtBJy6DVNzGUYv.jpg",
+  "九品芝麻官": "https://image.tmdb.org/t/p/w500/mdOdl9NDHuNH6V1YDfxwTjSPmdI.jpg",
+  "我的野蛮女友": "https://image.tmdb.org/t/p/w500/4urzIFm7u84tPscKeVyA7kstFJc.jpg",
+  "饥饿游戏": "https://image.tmdb.org/t/p/w500/mjQU3pP6AzaYbMSNwuoEUw6LNLa.jpg",
+  "敦刻尔克": "https://image.tmdb.org/t/p/w500/2HG3jCpmgw2eFCnjYosttnCtJSJ.jpg",
+  "幸福终点站": "https://image.tmdb.org/t/p/w500/8xtRXHmdaYp0LeddTf6pok34uiL.jpg",
+  "阿飞正传": "https://image.tmdb.org/t/p/w500/ehaE93RQx0JWEW7Jek7CLBHfeXv.jpg",
+  "哪啊哪啊神去村": "https://image.tmdb.org/t/p/w500/nrIe9LprrN1RgAmvH6FxtPrOFbT.jpg",
+  "阿波罗11号": "https://image.tmdb.org/t/p/w500/27RTsrdf9H5nTkMOvSv8CzSzPP8.jpg",
+  "古惑仔3之只手遮天": "https://image.tmdb.org/t/p/w500/vUHeg93lHVDA7PBWdmR7cWZS0Cc.jpg",
+  "王的盛宴": "https://image.tmdb.org/t/p/w500/4wIc97ChG4CIc4rXExNmX2IqWuk.jpg",
+  "举起手来！": "https://image.tmdb.org/t/p/w500/tVg3J80z25AI46hkaUhBkzim5iP.jpg",
+  "移动迷宫": "https://image.tmdb.org/t/p/w500/qckzoRTv9CplC7P6kKeNNrCQCvN.jpg",
+  "摇滚校园": "https://image.tmdb.org/t/p/w500/zXLXaepIBvFVLU25DH3wv4IPSbe.jpg",
+  "喜宴": "https://image.tmdb.org/t/p/w500/ktwWz1W7qH5uCQRPigI6KCzqqFC.jpg",
+  "角斗士": "https://image.tmdb.org/t/p/w500/7vOUGVXVmqBf23GaUMjiLyZ8iXM.jpg",
+  "碟中谍": "https://image.tmdb.org/t/p/w500/zbrXWNqsq4rdGC86rZbygI1lGi6.jpg",
+  "超体": "https://image.tmdb.org/t/p/w500/366Hd36QWNyUh4LW44EloWluV66.jpg",
+  "回到未来": "https://image.tmdb.org/t/p/w500/6fkVKq5LcZ6RJ4EaH84lJELDLJJ.jpg",
+  "桃色公寓": "https://image.tmdb.org/t/p/w500/pFbZa0vhmEqvG7ktAssZqqriviI.jpg",
+  "杀生": "https://image.tmdb.org/t/p/w500/dsIiOWPbzHL4GzAlhodD3ZG6M55.jpg",
+  "浪浪山小妖怪": "https://image.tmdb.org/t/p/w500/uqALAwsGFsrfi9wqnY5dubat0Up.jpg",
+  "美丽心灵": "https://image.tmdb.org/t/p/w500/fCKdh2Y5uYHlshpdkdIE7WxgZ5R.jpg",
+  "我的个神啊": "https://image.tmdb.org/t/p/w500/qJLwkWwsFdDwGENgKOdqVOs8PWR.jpg",
+  "小时代": "https://image.tmdb.org/t/p/w500/mipQuucPYQCHnARr8pDkTo2TGXb.jpg",
+  "热血高校": "https://image.tmdb.org/t/p/w500/jbBNNIAZkwYvRktUZeLuJ7pqVS4.jpg",
+  "神奇女侠": "https://image.tmdb.org/t/p/w500/lm19PYzK63vqSmlLo6K82VF6ml3.jpg",
+  "一代宗师": "https://image.tmdb.org/t/p/w500/aRQQQcB1DJgfafN8cPJjn1ms6JC.jpg",
+  "X战警：天启": "https://image.tmdb.org/t/p/w500/ckN9JuF0ROEbGbZfQeD3dP1Dj2P.jpg",
+  "终结者2：审判日": "https://image.tmdb.org/t/p/w500/OA6oYh2CwTrWXTjGDIIs8MUHsy.jpg",
+  "蜘蛛侠：英雄归来": "https://image.tmdb.org/t/p/w500/lnJpw5UgptvUm3ljkCFJPI4UcJk.jpg",
+  "不要抬头": "https://image.tmdb.org/t/p/w500/aQVr5LPEr7aJnWC9XKmK2eo1hAT.jpg",
+  "长江七号": "https://image.tmdb.org/t/p/w500/v8xUyWtRrFmZ5iVEHI0pbQuxHD5.jpg",
+  "行运一条龙": "https://image.tmdb.org/t/p/w500/vCctFGLBWmFcgLJMm60PhrQzpYk.jpg",
+  "地道战": "https://image.tmdb.org/t/p/w500/2wGLiQn213fMlmN4RBEFBbYOwnL.jpg",
+  "007之黑日危机": "https://image.tmdb.org/t/p/w500/qtJsbZ9vISsI9nZzqreXolAKJpz.jpg",
+  "雄狮少年2": "https://image.tmdb.org/t/p/w500/ziv1feLHah9qzrMno0btZyxJJfO.jpg",
+  "哪吒之魔童降世": "https://image.tmdb.org/t/p/w500/zb8xejiaNR0snSJgDepwFQUIi2e.jpg",
+  "哈利·波特与密室": "https://image.tmdb.org/t/p/w500/p6e7HSfWcrPCerEF23lin8bKuQ0.jpg",
+  "怪物": "https://image.tmdb.org/t/p/w500/kpWASAfVSBIA1IVKp06b1S0HMlc.jpg",
+  "东方快车谋杀案": "https://image.tmdb.org/t/p/w500/osbXtavUHxr3Wsc2is5tb0w6oe0.jpg",
+  "辩护人": "https://image.tmdb.org/t/p/w500/pxy2Ck33jeUnhGwJ97QUcES2FxM.jpg",
+  "指环王2：双塔奇兵": "https://image.tmdb.org/t/p/w500/ychqojA94mwdskXIIVmDyrfxwXl.jpg",
+  "2012": "https://image.tmdb.org/t/p/w500/sjMAP8jIJfuqrVPIFx1wlObamxg.jpg",
+  "十万个冷笑话2": "https://image.tmdb.org/t/p/w500/svZE0BvXujrn9elcqA5uCOQfpBN.jpg",
+  "千王之王2000": "https://image.tmdb.org/t/p/w500/mFF1AtJdfVgY1E4I7lNfE3cA4Mt.jpg",
+  "侏罗纪世界": "https://image.tmdb.org/t/p/w500/hWXdgXm1hfnuSIOtWGinBe1GrdS.jpg",
+  "正义联盟": "https://image.tmdb.org/t/p/w500/bT3tZelVccyaq3oyurHrVTeekeD.jpg",
+  "疾速追杀4": "https://image.tmdb.org/t/p/w500/dKtgSYi2AwlaHYo1Iqie8wlMsc5.jpg",
+  "戏梦巴黎": "https://image.tmdb.org/t/p/w500/o8aQUCICSDIauqKGOzdVY9djLS3.jpg",
+  "艾弗森": "https://image.tmdb.org/t/p/w500/8JKFYFOzsW4ScokxzjlkyTgxVb1.jpg",
+  "银河护卫队3": "https://image.tmdb.org/t/p/w500/jMT8lBFvumcwSszkMJ31ebSop5U.jpg",
+  "新宿事件": "https://image.tmdb.org/t/p/w500/5Qq0Ku9gutF0C16BeIUZXMqxL98.jpg",
+  "叶问": "https://image.tmdb.org/t/p/w500/usmTsXE83nyhLmft6YvuJ2XLJaa.jpg",
+  "呖咕呖咕对对碰": "https://image.tmdb.org/t/p/w500/pDmSd9ahrWEf3MyhsfVEWsT7qH6.jpg",
+  "速度与激情7": "https://image.tmdb.org/t/p/w500/tUO7TJ0CxMpAI1zcbiojOOmleXr.jpg",
+  "决胜21点": "https://image.tmdb.org/t/p/w500/eiMFnqN9oOQruiF2xeD8szoy8em.jpg",
+  "飞越老人院": "https://image.tmdb.org/t/p/w500/8EvnTpSsMWn7GF1qkjrUsXm0xeZ.jpg",
+  "复仇者联盟": "https://image.tmdb.org/t/p/w500/oZHqIjWOu8zKFtBfv4s9iEHoZjU.jpg",
+  "我，机器人": "https://image.tmdb.org/t/p/w500/aADg3fO6hAgXjgPSCDq478s3o2e.jpg",
+  "铃芽之旅": "https://image.tmdb.org/t/p/w500/x8IcS3iaqo1hayup5m9NTFJAqYJ.jpg",
+  "咱们裸熊：电影版": "https://image.tmdb.org/t/p/w500/khtIr0Gxtz52T10RRQZ42o1a5Ry.jpg",
+  "会计刺客": "https://image.tmdb.org/t/p/w500/jRq6w5byyZARlCu9eNUmIIH8mXV.jpg",
+  "缝纫机乐队": "https://image.tmdb.org/t/p/w500/fiGKy3hJ8x3Ih2gG1NTKa45lvLX.jpg",
+  "血色将至": "https://image.tmdb.org/t/p/w500/waA5ocOaOKFA86IbCUjTGUg0FeI.jpg",
+  "速度与激情8": "https://image.tmdb.org/t/p/w500/wBENJD9ZmsPdUOEpLNW9K9gTF58.jpg",
+  "错过你的那些年": "https://image.tmdb.org/t/p/w500/e5bD01p0GMI6oeYhYRKNREWJkeY.jpg",
+  "风雨同路": "https://image.tmdb.org/t/p/w500/kf4CApUsRb0hbUg1Fy7zFYobNuK.jpg",
+  "顽主": "https://image.tmdb.org/t/p/w500/Aq8cWjW7vUDYN1sY9TbgOIrdjYa.jpg",
+  "歌剧魅影": "https://image.tmdb.org/t/p/w500/xLRG0LU2j8x3klOJjlDdKRM4huu.jpg",
+  "驯龙高手2": "https://image.tmdb.org/t/p/w500/sDfwUXsgjmOqY1L8Yyu71MJV0U5.jpg",
+  "红高粱": "https://image.tmdb.org/t/p/w500/lbYeGboAkIdNQHN4uS14k78ACHo.jpg",
+  "愤怒的公牛": "https://image.tmdb.org/t/p/w500/rH7yqByvoN0nW0qIbyEJVcf2pNW.jpg",
+  "生化危机：终章": "https://image.tmdb.org/t/p/w500/l8JOy7UIaiY5SENGh6BQtho1Eq4.jpg",
+  "蜘蛛侠：英雄远征": "https://image.tmdb.org/t/p/w500/caakun6Gu4kGS2tJMynEIQvz802.jpg",
+  "疯狂原始人": "https://image.tmdb.org/t/p/w500/l4RBdhwowZLrCBqXjsQdA4rXtt6.jpg",
+  "旺角卡门": "https://image.tmdb.org/t/p/w500/9anED5qQfhCv6C3L0QvQmLkcYOW.jpg",
+  "史密斯夫妇": "https://image.tmdb.org/t/p/w500/fHm1TVfi1Pgr4YLaB8tz7RZ4IrB.jpg",
+  "审死官": "https://image.tmdb.org/t/p/w500/rm7Qze2E0H75smoUk4Y5Dga3Kpq.jpg",
+  "心花路放": "https://image.tmdb.org/t/p/w500/mlDBHMFUG0mr8TFKAfnqry3qUoi.jpg",
+  "大而不倒": "https://image.tmdb.org/t/p/w500/lP0VXRcR61HHitvQ2NQ9K2ADO0r.jpg",
+  "剑雨": "https://image.tmdb.org/t/p/w500/fNSFl35PqSqc3vpkl0txC3eZLm0.jpg",
+  "福音战士新剧场版：破": "https://image.tmdb.org/t/p/w500/i0Nu8GF1XTwkbTI3g2k5ZBgsPiO.jpg",
+  "天才枪手": "https://image.tmdb.org/t/p/w500/aHcC4iI4WFAB2sgSjVwcEXaeWE.jpg",
+  "指环王1：护戒使者": "https://image.tmdb.org/t/p/w500/dvNHlWMxba5f9r8xS9tILLUig8m.jpg",
+  "回魂夜": "https://image.tmdb.org/t/p/w500/t8hbJUosKHLwXtIyHS6g6Q0fZNw.jpg",
+  "信条": "https://image.tmdb.org/t/p/w500/qs13cxcA7tVTBq0WcgJ9GGplXnK.jpg",
+  "镖人：风起大漠": "https://image.tmdb.org/t/p/w500/AsWzPlQK2xJTIrzw6McT8Yvy6H2.jpg",
+  "失恋33天": "https://image.tmdb.org/t/p/w500/bcSINzV5f7TkTidfoPJY5JThLHr.jpg",
+  "十面埋伏": "https://image.tmdb.org/t/p/w500/1Mmuy8FsrtgX9Yzc7RvsQdpNNFc.jpg",
+  "天下无贼": "https://image.tmdb.org/t/p/w500/7eGOkuw5gZ7qHhIw8chiAL56yqi.jpg",
+  "心灵奇旅": "https://image.tmdb.org/t/p/w500/yhyY94umEO1XkaxJAZJSMJk9hgt.jpg",
+  "动物农场": "https://image.tmdb.org/t/p/w500/lhLp9a0jBIPLMAdUFNlYjCuS72Q.jpg",
+  "致我们终将逝去的青春": "https://image.tmdb.org/t/p/w500/ftfwBdFFrvrIIhBrwbWBejIH8ZT.jpg",
+  "勇士": "https://image.tmdb.org/t/p/w500/rGq5DF5ZC276xNC13FPtPno2Mu1.jpg",
+  "男歌女唱": "https://image.tmdb.org/t/p/w500/yRhWTB64HGn9vF07r8Z2rF4IzMJ.jpg",
+  "复仇者联盟2：奥创纪元": "https://image.tmdb.org/t/p/w500/9WmrLfkiHcUjEeG7gVcyHCsXEu7.jpg",
+  "人生遥控器": "https://image.tmdb.org/t/p/w500/AugJYWDb8bIHS43mAxP4rGajKGM.jpg",
+  "唐人街探案3": "https://image.tmdb.org/t/p/w500/nbGzncqTJw94LHisdEXKC1dFc3J.jpg",
+  "珍珠港": "https://image.tmdb.org/t/p/w500/uMyeYnL47TZgGVhPnEp3YCsfkmR.jpg",
+  "南京照相馆": "https://image.tmdb.org/t/p/w500/lwrANgpPEBmYZ59oExpCiuv34Ou.jpg",
+  "人再囧途之泰囧": "https://image.tmdb.org/t/p/w500/fTN7asKKrD5dc99t3t0raWV1jFT.jpg",
+  "某种物质": "https://image.tmdb.org/t/p/w500/1gIM1hYy1HjxSszkh5AemZ3jBfo.jpg",
+  "七武士": "https://image.tmdb.org/t/p/w500/trW7LvPSPzLzXjmuc05KNWYw0yf.jpg",
+  "西游记之大圣归来": "https://image.tmdb.org/t/p/w500/gYYtHnUw2UyADX1WVXIuA4G8M9j.jpg",
+  "阳光灿烂的日子": "https://image.tmdb.org/t/p/w500/rpgCbEXUxi1iKmSKZQ6RcJaoF6c.jpg",
+  "让子弹飞": "https://image.tmdb.org/t/p/w500/vUvrjRRmC1BeI8QyMaRBdtIqHHn.jpg",
+  "闻香识女人": "https://image.tmdb.org/t/p/w500/wslKTtycuNZt66we6quBK2pFbUi.jpg",
+  "美丽人生": "https://image.tmdb.org/t/p/w500/q5uZjTEq1CCDNJDkxzJkFtWGTAU.jpg",
+  "花束般的恋爱": "https://image.tmdb.org/t/p/w500/nvStCqSfgtEAUMv31iXAE99pzEp.jpg",
+  "甲方乙方": "https://image.tmdb.org/t/p/w500/sezBfVtCtanUjwoodc0udW0dro4.jpg",
+  "复仇者联盟3：无限战争": "https://image.tmdb.org/t/p/w500/bexcd0yH5lmX3fH2Amc1JQAWTMS.jpg",
+  "算命": "https://image.tmdb.org/t/p/w500/jobq587XT4qEQlCbAPvlzWIPQy1.jpg",
+  "双旗镇刀客": "https://image.tmdb.org/t/p/w500/scECZGzK1yf4P4uoCnJmVNZEx7E.jpg",
+  "蜘蛛侠3": "https://image.tmdb.org/t/p/w500/gSdSCLQQ1GWwDpJVrgnKu5Qd97V.jpg",
+  "未麻的部屋": "https://image.tmdb.org/t/p/w500/6A2jXiDptJExIxX6fNTg0K1GMzx.jpg",
+  "一次别离": "https://image.tmdb.org/t/p/w500/mTMVJiFDh1C6etY2QaYWVCUF9xR.jpg",
+  "新警察故事": "https://image.tmdb.org/t/p/w500/k0toKZFxU7E7Jd7oUSqhwQhIXBQ.jpg",
+  "你的名字。": "https://image.tmdb.org/t/p/w500/vRQ7wpxpHt2aV8RnOkwHlOQAMKe.jpg",
+  "阿甘正传": "https://image.tmdb.org/t/p/w500/pplybKImR7LKzSVzRylK6Cl4dzm.jpg",
+  "搏击俱乐部": "https://image.tmdb.org/t/p/w500/qkrH7rjYKU4KOwwIl6wF6H3ISvm.jpg",
+  "两杆大烟枪": "https://image.tmdb.org/t/p/w500/eQyTSkFaixt9KWY2LloamCWvWRz.jpg",
+  "无间道": "https://image.tmdb.org/t/p/w500/aiFgndjUBZA9MiMGAuIVxyNqTE5.jpg",
+  "居家男人": "https://image.tmdb.org/t/p/w500/A59qi4fXmhba3Qbrlljr6a3NwAm.jpg",
+  "情枭的黎明": "https://image.tmdb.org/t/p/w500/g6D7mjQtndu768cusGmoEQY9fTB.jpg",
+  "爆裂鼓手": "https://image.tmdb.org/t/p/w500/wOBIYg8cJUNumlBGyUk47Sw4olf.jpg",
+  "毕业生": "https://image.tmdb.org/t/p/w500/jzCscZPFwToV7sPNkAa8Ln5N3ZX.jpg",
+  "牯岭街少年杀人事件": "https://image.tmdb.org/t/p/w500/g5gMOcn0vFUITufKSxxL2WCyBIU.jpg",
+  "星际穿越": "https://image.tmdb.org/t/p/w500/c35Vwd9rmMQfaEJuUrJRF3LZWJX.jpg",
+  "无人区": "https://image.tmdb.org/t/p/w500/9aLI1tqUM5gWozSU16jg5tfh0BH.jpg",
+  "大地惊雷": "https://image.tmdb.org/t/p/w500/lmexRC57l39elaIcnxhaHpcaIW2.jpg",
+  "12年级的失败": "https://image.tmdb.org/t/p/w500/u7BeOSx3bkXkFNlMg8Ik5h5Jpl8.jpg",
+  "血观音": "https://image.tmdb.org/t/p/w500/84fM174tD8s4dwOsUgy1PcacFAT.jpg",
+  "大决战之辽沈战役": "https://image.tmdb.org/t/p/w500/n3L4zHEd6XKJrx6cVYgnlWRdO6m.jpg",
+  "布达佩斯大饭店": "https://image.tmdb.org/t/p/w500/be8eTb9JeEjIDzJorbxLuuHDCCq.jpg",
+  "异次元骇客": "https://image.tmdb.org/t/p/w500/5SInN5iJ4uTggNqgNKtp8heDtkQ.jpg",
+  "低俗小说": "https://image.tmdb.org/t/p/w500/WZW5PCtCbtyKfojdLlPCi89DNx.jpg",
+  "钢铁侠": "https://image.tmdb.org/t/p/w500/g74Gzxwv0GQt4maSEY8HQpCjhSk.jpg",
+  "蜘蛛侠：纵横宇宙": "https://image.tmdb.org/t/p/w500/rilpPMoF4LbKcBPb4omiqm7Zjw0.jpg",
+  "家有喜事": "https://image.tmdb.org/t/p/w500/ni2EoUsypolzDs8QtXKGtv45WcL.jpg",
+  "西西里的美丽传说": "https://image.tmdb.org/t/p/w500/dzDomGKtXBSpsXbwfI5Ujn2rQvm.jpg",
+  "灌篮高手": "https://image.tmdb.org/t/p/w500/fCUeLzZx6Pq1qm6bA494QBBdGBI.jpg",
+  "猛龙过江": "https://image.tmdb.org/t/p/w500/lsDSiRqVgDTqOZsNhD0OrD65vpL.jpg",
+  "白蛇传·情": "https://image.tmdb.org/t/p/w500/eEPePqbB1wRq76CJtBxPr4p329I.jpg",
+  "飞屋环游记": "https://image.tmdb.org/t/p/w500/79R2HaSUTYBmxIrjDNouEtxjMQc.jpg",
+  "三傻大闹宝莱坞": "https://image.tmdb.org/t/p/w500/3Kdkci7FE36fWcsuoeGFYApBBE1.jpg",
+  "断背山": "https://image.tmdb.org/t/p/w500/fo9yZVC2nwgr3RpGoUGKaeEzHo8.jpg",
+  "蝴蝶效应": "https://image.tmdb.org/t/p/w500/ubI1LllWsA92f4M9GKX2wUlzkPR.jpg",
+  "八佰": "https://image.tmdb.org/t/p/w500/lujHQzMhzRbmSqtmrO0q0S2bR6c.jpg",
+  "龙猫": "https://image.tmdb.org/t/p/w500/okAv5Q1ad2WMt7hxsXUyolfE6zA.jpg",
+  "麦兜故事": "https://image.tmdb.org/t/p/w500/vuwFMsVivw5FadTGm0ej9Y0ujaN.jpg",
+  "大决战之淮海战役": "https://image.tmdb.org/t/p/w500/d2lMDF5BqOFgQ21bg3F89x5RWQL.jpg",
+  "源代码": "https://image.tmdb.org/t/p/w500/4wb3Qn8NFkT0YoP6eoK04jaOHtl.jpg",
+  "还是觉得你最好": "https://image.tmdb.org/t/p/w500/qfjkTVxunR4SBrHO1ZBeWYQ1SyB.jpg",
+  "解构爱情狂": "https://image.tmdb.org/t/p/w500/i7Z5DdznqANJUjqWISEFu9bw6J7.jpg",
+  "小羊肖恩": "https://image.tmdb.org/t/p/w500/bdGHQwUQa6gIW0Hsq6UmRL1rQw7.jpg",
+  "疯狂的石头": "https://image.tmdb.org/t/p/w500/4NVNv2sQKZKb1HtGExUqp3Ukd7f.jpg",
+  "姚明年": "https://image.tmdb.org/t/p/w500/bdIvOEhBFoEUcRNqfqAJJeztMEC.jpg",
+  "里斯本丸沉没": "https://image.tmdb.org/t/p/w500/xn5Kqt1fGoGEsr3b3egwWhTlmi6.jpg",
+  "黑客帝国2：重装上阵": "https://image.tmdb.org/t/p/w500/aVAGoj2P0NVcnjKy2dxCCEh5Zza.jpg",
+  "城市梦": "https://image.tmdb.org/t/p/w500/ysxkQNa1Rd81HOh63hk3HRfmNhd.jpg",
+  "蒲公英": "https://image.tmdb.org/t/p/w500/3qeVNWVR7UzZ6d9a2cdUSooTITY.jpg",
+  "大话西游之月光宝盒": "https://image.tmdb.org/t/p/w500/2dka8szEqgKWbqwhYbaT0ssAtrK.jpg",
+  "后天": "https://image.tmdb.org/t/p/w500/7ofpLvibdY6YwtpRGGQGsWOn5IG.jpg",
+  "悲情三角": "https://image.tmdb.org/t/p/w500/tbkj7ZV6EzfKznUGkmqNhJziCPE.jpg",
+  "银翼杀手": "https://image.tmdb.org/t/p/w500/sxA89XGotN9c5u5O1GWpbYYX3Ks.jpg",
+  "重庆森林": "https://image.tmdb.org/t/p/w500/ejkczWHjQoNAPUmTU26tU3aRkr8.jpg",
+  "功夫": "https://image.tmdb.org/t/p/w500/wv91QM70K9KzF9usPOebYX3LKkp.jpg",
+  "芙蓉镇": "https://image.tmdb.org/t/p/w500/dyRGM43O36oOle58sbrCQ6lWT7a.jpg",
+  "忠奸人": "https://image.tmdb.org/t/p/w500/xtKLvpOfARi1XVm8u2FTdhY5Piq.jpg",
+  "战争与和平": "https://image.tmdb.org/t/p/w500/f3a1MyH12PSl3LFDahnooGy6mv8.jpg",
+  "沙丘": "https://image.tmdb.org/t/p/w500/r8mrXYnMzaPFCMphAX9G7Z8KJwI.jpg",
+  "隐入尘烟": "https://image.tmdb.org/t/p/w500/4wDdeLiGySFOJZTfpylq9hMTbpe.jpg",
+  "蜘蛛侠": "https://image.tmdb.org/t/p/w500/325ufCzYxTZg45Bwaawlna3zcUC.jpg",
+  "Hello！树先生": "https://image.tmdb.org/t/p/w500/x5h5POw9ocdevD9siOaRKboqRVX.jpg",
+  "听到涛声": "https://image.tmdb.org/t/p/w500/gGKVFDirJ0luBuUWLFstLLFr2Nw.jpg",
+  "背靠背，脸对脸": "https://image.tmdb.org/t/p/w500/5Rk2y9T7Cnz4jxQowlnquLMLAgI.jpg",
+  "楚门的世界": "https://image.tmdb.org/t/p/w500/nAnzFcqORitpwvRQPceIt4mcm8G.jpg",
+  "雄狮少年": "https://image.tmdb.org/t/p/w500/gGz3wZ5xj2WM03l06NaNa0utWyd.jpg",
+  "勇敢的心": "https://image.tmdb.org/t/p/w500/6lKfw0XNf8AUv76DZPxvoDGdfwl.jpg",
+  "爱情神话": "https://image.tmdb.org/t/p/w500/iQKlRLw0WEkKcN3bVyu8aPjbaXp.jpg",
+  "教父": "https://image.tmdb.org/t/p/w500/y03tzUKvkRCYwJ5NWys4W4bnS9m.jpg",
+  "瞬息全宇宙": "https://image.tmdb.org/t/p/w500/p8ulGTtp2Syv2U5H32FcWoBQb9v.jpg",
+  "末路狂花": "https://image.tmdb.org/t/p/w500/2EajDwz1cEZQXs5hFwUzXFGQu0r.jpg",
+  "复仇者联盟4：终局之战": "https://image.tmdb.org/t/p/w500/efPM8aU1UxuWQcjzq7sGbzePEF5.jpg",
+  "大话西游之大圣娶亲": "https://image.tmdb.org/t/p/w500/32UL99Ec3HqbLZhaRPdEWM38IGy.jpg",
+  "中国合伙人": "https://image.tmdb.org/t/p/w500/3ih3WBdQmvNwoiiDhCc5EatDIoD.jpg",
+  "谍影重重": "https://image.tmdb.org/t/p/w500/qlJNO3UVP29t1mMNyP0yTqC931V.jpg",
+  "挽救计划": "https://image.tmdb.org/t/p/w500/qf8HaEGNUFXU6nVAq9BVEk4Tiqb.jpg",
+  "洛奇": "https://image.tmdb.org/t/p/w500/bug0ewWF8rIFlVepRNIJG9BRn2T.jpg",
+  "贫民窟的百万富翁": "https://image.tmdb.org/t/p/w500/aotD26OYkzENqG6qxIS6rHvb4vk.jpg",
+  "非穷尽列举": "https://image.tmdb.org/t/p/w500/smdKDbTCLBuNJg3R5Eu0HakrwFU.jpg",
+  "七宗罪": "https://image.tmdb.org/t/p/w500/e7J95YHcmLtyUtB1yojY76xQO90.jpg",
+  "禁闭岛": "https://image.tmdb.org/t/p/w500/zq4XIU55RkoPDrr1LdgXwCXSNzp.jpg",
+  "出租车司机": "https://image.tmdb.org/t/p/w500/73l16XUQAaASxiOdyjgfDj5yMDB.jpg",
+  "放·逐": "https://image.tmdb.org/t/p/w500/mRDznoR6prQZXeWOsNBe72qMsXB.jpg",
+  "肖申克的救赎": "https://image.tmdb.org/t/p/w500/Aqo8yM5S5ZEdlcyeBBxj7s0vkTf.jpg",
+  "南海十三郎": "https://image.tmdb.org/t/p/w500/A3dbwMOxHdtK0FfntB01bFoKLns.jpg",
+  "无间道2": "https://image.tmdb.org/t/p/w500/5xRCFetYT8cHlcIFjuWL5uyNjy.jpg",
+  "人类之子": "https://image.tmdb.org/t/p/w500/rIgklBCos8TMdLtj0PyrGO9wwAX.jpg",
+  "蜘蛛侠：平行宇宙": "https://image.tmdb.org/t/p/w500/mc9icNYFRNSwl9PItTpVI5QmugW.jpg",
+  "罗小黑战记2": "https://image.tmdb.org/t/p/w500/rmdy6AVOlFEne4IM5Jj0WBOhCBP.jpg",
+  "情圣": "https://image.tmdb.org/t/p/w500/zjSlDMCCnus3q5aFrPbYwBAm7nx.jpg",
+  "少年派的奇幻漂流": "https://image.tmdb.org/t/p/w500/eDUzhpGbIjIcdzsstlbEksn1n7A.jpg",
+  "红辣椒": "https://image.tmdb.org/t/p/w500/xUmAO1sm5CuxzQxbmS2O1WryIhR.jpg",
+  "神探": "https://image.tmdb.org/t/p/w500/ibTR5LwBHReiljZXQvpQIFfjaFb.jpg",
+  "路人女主的养成方法 Fine": "https://image.tmdb.org/t/p/w500/AbJfMP98Ckct1GvgfDiBPZig21P.jpg",
+  "守望者": "https://image.tmdb.org/t/p/w500/e8mtWNUpeMFqexCPd5eBCtbeKQc.jpg",
+  "婚姻故事": "https://image.tmdb.org/t/p/w500/oTusfkS3dWda2i7ibJpEAkkzF3B.jpg",
+  "这个杀手不太冷": "https://image.tmdb.org/t/p/w500/wT9bYGpoFnJGiRaRF9DErVjZ7qo.jpg",
+  "疯狂动物城": "https://image.tmdb.org/t/p/w500/8dUcTbuYgqUd3Yp88zA7x6w3Zrm.jpg",
+  "移魂都市": "https://image.tmdb.org/t/p/w500/1cRJqFhnf15wrJtFmsQqknrNmsE.jpg",
+  "飞越疯人院": "https://image.tmdb.org/t/p/w500/cTlE3BxHbJL05UrisIUkS9usdOW.jpg",
+  "霸王别姬": "https://image.tmdb.org/t/p/w500/vOEkLofQ8N1OdbGs5L87m7Plpw2.jpg",
+  "十二怒汉": "https://image.tmdb.org/t/p/w500/ztYF7nf1SBJYMWPMzjWv52U6T41.jpg",
+  "蝙蝠侠：黑暗骑士": "https://image.tmdb.org/t/p/w500/xUX0sVHmukGTYLTyqmSF5hpktOU.jpg",
+  "大空头": "https://image.tmdb.org/t/p/w500/u8YIT9VwSSDkQnogH7BW9H0FVAM.jpg",
+  "茶馆": "https://image.tmdb.org/t/p/w500/h3jlDGawGMRP5VbyGbl5ACa1OGH.jpg",
+  "盗梦空间": "https://image.tmdb.org/t/p/w500/89W962aAnPS3N3BdKgy2BvUhnCh.jpg",
+  "黑客帝国3：矩阵革命": "https://image.tmdb.org/t/p/w500/m8Jh9GFuo27pI4JbpekywFwKUd1.jpg",
+  "杀人回忆": "https://image.tmdb.org/t/p/w500/hJMdZcNqm4l7Rv72Ak12QytdGi9.jpg",
+  "第四公民": "https://image.tmdb.org/t/p/w500/e2KxvrdSXJMbQb3ejggOTLIAdX4.jpg",
+  "控方证人": "https://image.tmdb.org/t/p/w500/eKAZqdT78RIiTPlWDc53jQEPU3v.jpg",
+  "蝙蝠侠：黑暗骑士崛起": "https://image.tmdb.org/t/p/w500/7xSR1G1cBx67WlAooTlwqfXRFaN.jpg",
+  "彗星来的那一夜": "https://image.tmdb.org/t/p/w500/7zQE3Dx96FDfu82cIqJHl1dCV3J.jpg",
+  "美国精神病人": "https://image.tmdb.org/t/p/w500/9uGHEgsiUXjCNq8wdq4r49YL8A1.jpg",
+  "枪火": "https://image.tmdb.org/t/p/w500/bquNJqULNSEkferaLVockO8ByLX.jpg",
+  "上帝之城": "https://image.tmdb.org/t/p/w500/naQtZHasyGQwUboi2eTW9IUxk81.jpg",
+  "千钧一发": "https://image.tmdb.org/t/p/w500/pKtirbfjgx9myanD7ERNvsFYvJU.jpg",
+  "辛德勒的名单": "https://image.tmdb.org/t/p/w500/7cDI6MrIi12uQxfipiNIeJPYljy.jpg",
+  "黑客帝国": "https://image.tmdb.org/t/p/w500/vsTC6jddyfy25GirpCVtZ7GOB7A.jpg",
+  "惊天魔盗团": "https://image.tmdb.org/t/p/w500/ew4YPi9d0korzDmAOC9N1SCjYp0.jpg",
+  "狮子王": "https://image.tmdb.org/t/p/w500/eFtJyNhv339OHknjFNq76bkxPlw.jpg",
+  "罗生门": "https://image.tmdb.org/t/p/w500/7S5ut0iDmuevbGc0hDBxFJLthEd.jpg",
+  "热天午后": "https://image.tmdb.org/t/p/w500/mavrhr0ig2aCRR8d48yaxtD5aMQ.jpg",
+  "冈仁波齐": "https://image.tmdb.org/t/p/w500/9XRQ70VwK2DefXKyTZI8cZUm20P.jpg",
+  "疾速追杀": "https://image.tmdb.org/t/p/w500/dKtgSYi2AwlaHYo1Iqie8wlMsc5.jpg",
+  "泰坦尼克号": "https://image.tmdb.org/t/p/w500/lFYUkUPcFXDzZzSfkiCDsvHIJxj.jpg",
+  "超能陆战队": "https://image.tmdb.org/t/p/w500/cJHCt073DIJLIUcgYTJnMnT3KtI.jpg",
+  "徒手攀岩": "https://image.tmdb.org/t/p/w500/8GbmgGz77b5FlX7qD8qJwOFR6jS.jpg",
+  "拯救大兵瑞恩": "https://image.tmdb.org/t/p/w500/8pqkvhFaWCaQTWVDcWde127VixT.jpg",
+  "年会不能停！": "https://image.tmdb.org/t/p/w500/nhsi6kfqwlfAdzaeZOocnUqMlH2.jpg",
+  "毒舌律师": "https://image.tmdb.org/t/p/w500/dH61jsD8oT8yhDQzRkoXWfVgX63.jpg",
+  "大佛普拉斯": "https://image.tmdb.org/t/p/w500/xKlaoz24hGaYhWEFZ1IQFpean3s.jpg",
+  "蜘蛛侠2": "https://image.tmdb.org/t/p/w500/hBp6Gi5a4uXZzYuCmh5Xhc5qPst.jpg",
+  "摔跤吧！爸爸": "https://image.tmdb.org/t/p/w500/j5M6e55pAhzPWUTP5k0Qyg6o876.jpg",
+  "无间道3：终极无间": "https://image.tmdb.org/t/p/w500/7jfnSTsriW9MW0OXK0lbA9qtcLI.jpg",
+  "小丑": "https://image.tmdb.org/t/p/w500/6wRhlfO6CKdN1U49c3ZJ0MZtV4D.jpg",
+  "三峡好人": "https://image.tmdb.org/t/p/w500/eVzopt6c7HmT6vS3JhkbIhTnjGy.jpg",
+  "饮食男女": "https://image.tmdb.org/t/p/w500/zqGWLZbHdsBgLuSLGXlvvrrpTKw.jpg",
+  "大闹天宫": "https://image.tmdb.org/t/p/w500/3Aifv9rXv1QW3r2fOIevofecatC.jpg",
+  "波西米亚狂想曲": "https://image.tmdb.org/t/p/w500/yNFB3w856i8HcHld5xeeT0avTFt.jpg",
+  "终结者": "https://image.tmdb.org/t/p/w500/5PrgbqdPC3kv9LQDeWBNysIxU9i.jpg",
+  "道士下山": "https://image.tmdb.org/t/p/w500/lsLHUffSy58dzPnoYZSvEfhlQyX.jpg",
+  "独立日": "https://image.tmdb.org/t/p/w500/uHste8571HwFndZdxCPML1HzZOz.jpg",
+  "保你平安": "https://image.tmdb.org/t/p/w500/x7iacGicFSZDuFpk39vV9nTQhEA.jpg",
+  "金刚": "https://image.tmdb.org/t/p/w500/nSpk8U35rPVlMMfZ1uxHnbC14Nd.jpg",
+  "地心历险记2：神秘岛": "https://image.tmdb.org/t/p/w500/d91RYzuuaDDDkbHQG2XBgK2nFhC.jpg",
+  "峡谷": "https://image.tmdb.org/t/p/w500/kZV6MGvLGuyFZGOpNt4V2EpmypC.jpg",
+  "心灵捕手": "https://image.tmdb.org/t/p/w500/6GtC5kaLrtk2YhAfvPqQrgbRQKR.jpg",
+  "左耳": "https://image.tmdb.org/t/p/w500/mb5HkB37ux425QntqjeWBcdth2d.jpg",
+  "五十度飞": "https://image.tmdb.org/t/p/w500/8lK6p0UAj1Qccefm3G7lcsQkgln.jpg",
+  "长津湖": "https://image.tmdb.org/t/p/w500/b3BM9liGHm4nvzsDO3frDtiEC6P.jpg",
+  "死侍": "https://image.tmdb.org/t/p/w500/nSpk8U35rPVlMMfZ1uxHnbC14Nd.jpg",
+  "失控玩家": "https://image.tmdb.org/t/p/w500/gvkW39mr9ke8vpjpeYRZ8sgRbgP.jpg",
+  "移动迷宫2": "https://image.tmdb.org/t/p/w500/9YlZriEn2acQqFW5FTbluVOAxKX.jpg",
+  "第九区": "https://image.tmdb.org/t/p/w500/dkEHEwOGvOiBko9wjO03We2ipZN.jpg",
+  "冲出亚马逊": "https://image.tmdb.org/t/p/w500/m1carBN3qafKfTj6ZsqdYIpQT17.jpg",
+  "暗花": "https://image.tmdb.org/t/p/w500/ty7aRGwzRn2Nj7BQ8kp00PwL1Ll.jpg",
+  "三毛从军记": "https://image.tmdb.org/t/p/w500/cuHVoVAkRXHIxpVymrQPXLRfN0H.jpg",
+  "007：无暇赴死": "https://image.tmdb.org/t/p/w500/6y1BruG9EhwWwKbpuHn3wrUiRmw.jpg",
+  "算死草": "https://image.tmdb.org/t/p/w500/hoSAUocdS7r8ZqdMz1RqfjIbqY3.jpg",
+  "发条橙": "https://image.tmdb.org/t/p/w500/gsxrwT2lS6ykiGr0MIfC5quCo5l.jpg",
+  "小时代2：青木时代": "https://image.tmdb.org/t/p/w500/w28Rkia4B4CFDKPY1eTd3eQaQIb.jpg",
+  "逃离德黑兰": "https://image.tmdb.org/t/p/w500/yeG8MRS2yY22hZzuTPNF3Dq5xlI.jpg",
+  "无敌幸运星": "https://image.tmdb.org/t/p/w500/xYjrKPc2WchvSlR9xRE67H4e1L8.jpg",
+  "洛城机密": "https://image.tmdb.org/t/p/w500/giE7HECyKjnsYa1M8zcd0LPZ82f.jpg",
+  "青春变形记": "https://image.tmdb.org/t/p/w500/mejVAFgO9oJ3h9UpzuEmTbN5HYz.jpg",
+  "燃烧": "https://image.tmdb.org/t/p/w500/l1LIJ0p6WQhWJ3qb0fDJLFyKL4l.jpg",
+  "功夫熊猫": "https://image.tmdb.org/t/p/w500/v9sk7CPhDXJKSkQIegVSBQ5nJnV.jpg",
+  "11度青春之《老男孩》": "https://image.tmdb.org/t/p/w500/cFESyoz5ejZEdt12cnCPPKD9xv4.jpg",
+  "沙丘2": "https://image.tmdb.org/t/p/w500/9uaCR4HEZqxUqgORq0uZqTNm43G.jpg",
+  "师父": "https://image.tmdb.org/t/p/w500/k39MynEwsh1dvs0OGuoAN6QYc2c.jpg",
+  "东京物语": "https://image.tmdb.org/t/p/w500/qcq69w02VC93Kc16CV5e4YY2Xgm.jpg",
+  "钢铁侠3": "https://image.tmdb.org/t/p/w500/pAY50xIlIMekkEDaO3HAe1HTfi9.jpg",
+  "敢死队2": "https://image.tmdb.org/t/p/w500/sDUUH1D1oFVAn49SlzV2GCbWqOj.jpg",
+  "敢死队": "https://image.tmdb.org/t/p/w500/981VSWC9gBKGpqW7Xus7PqVaJ8V.jpg",
+  "政坛混战": "https://image.tmdb.org/t/p/w500/61HgY1B3Y5LaT8cbrd7xgl0Zwpv.jpg",
+  "谋杀绿脚趾": "https://image.tmdb.org/t/p/w500/76dXF1E7HfnLof1A2yl8BRJUy3x.jpg",
+  "胜者为王": "https://image.tmdb.org/t/p/w500/zDC0bY6IvGIf1SrDipLZJxR0Z2d.jpg",
+  "飞驰人生2": "https://image.tmdb.org/t/p/w500/mJGPPKMsYTxvkAIu4SbAtP2PCef.jpg",
+  "被解救的姜戈": "https://image.tmdb.org/t/p/w500/sKj5LCEWOfDa44rlFX5Py46IbPu.jpg",
+  "鬼子来了": "https://image.tmdb.org/t/p/w500/nL46rg8dFR4plAisxuriYmdU2NP.jpg",
+  "费城故事": "https://image.tmdb.org/t/p/w500/godlAGNI4yN4XcmYOiZ3e2JTavC.jpg",
+  "金刚狼3：殊死一战": "https://image.tmdb.org/t/p/w500/5qF3eQAscmbK1moNhnufVIGdN1N.jpg",
+  "无可奈何": "https://image.tmdb.org/t/p/w500/2OX7FU2x8RVaWH622xVAeCIkYno.jpg",
+  "观音山": "https://image.tmdb.org/t/p/w500/7KtisPY2DOnjlLyJcjtA3dgJaIk.jpg",
+  "猫鼠游戏": "https://image.tmdb.org/t/p/w500/8gVelCmO4TifM6rcBfTTOYyspak.jpg",
+  "机器人之梦": "https://image.tmdb.org/t/p/w500/wb2zm2m71l8Wg7eDPo9t9e8ySjB.jpg",
+  "窃听风暴": "https://image.tmdb.org/t/p/w500/v08rYoUwgAIT5zwhT4V3Tada78o.jpg",
+  "长安三万里": "https://image.tmdb.org/t/p/w500/7wxk8Ka5AGUIjCpEPg4vBOwSSul.jpg",
+  "杀死比尔": "https://image.tmdb.org/t/p/w500/2xpk1P7xqDI1tZeK8bkSJbOwPpP.jpg",
+  "英雄本色": "https://image.tmdb.org/t/p/w500/xdy2aw0MwO5ZilPHDbZzpGhq2v5.jpg",
+  "爱‧作战": "https://image.tmdb.org/t/p/w500/AgLDKJP3zk9w3s1oyh4nnplH9iE.jpg",
+  "音乐之声": "https://image.tmdb.org/t/p/w500/6DKMWqCivb22X6NBhk04lhare85.jpg",
+  "饥饿游戏2：星火燎原": "https://image.tmdb.org/t/p/w500/pjLJArJjY8bO9FqBQzW0UosSzx2.jpg",
+  "特种部队：眼镜蛇的崛起": "https://image.tmdb.org/t/p/w500/ej0HwuQXqGTXdN8BM19NyIrq9Fm.jpg",
+  "喜羊羊与灰太狼之牛气冲天": "https://image.tmdb.org/t/p/w500/xIm62mM7avAJQ4ZEZHZMs0tk2C9.jpg",
+  "天将雄师": "https://image.tmdb.org/t/p/w500/kAMpDcY8dPuuBajNNzr7GFwWuhp.jpg",
+  "消失的她": "https://image.tmdb.org/t/p/w500/cXUFTBsPif5UqHRc7j569mH7KJ1.jpg",
+  "红河谷": "https://image.tmdb.org/t/p/w500/bbr7uTsFqwrLrbwaEw5TWreydc9.jpg",
+  "谁的青春不迷茫": "https://image.tmdb.org/t/p/w500/qCD2cqTRHOw1CdJF91Tw3bWrNLj.jpg",
+  "逆战": "https://image.tmdb.org/t/p/w500/sfzZY6sDBNGme77JVcFClUwrtwW.jpg",
+  "你丫闭嘴！": "https://image.tmdb.org/t/p/w500/9eVhBeFva0mGht0qo6UtjZ95wvt.jpg",
+  "剪刀手爱德华": "https://image.tmdb.org/t/p/w500/Afw7afb9f5fBng8DteEBAXpRq3c.jpg",
+  "阿基拉": "https://image.tmdb.org/t/p/w500/yQvMrTnvVY4OC7TY79VmbKYVl7L.jpg",
+  "鹿鼎记2": "https://image.tmdb.org/t/p/w500/wHUgmng3fCSCVPTwdbYqdZqc3XQ.jpg",
+  "西虹市首富": "https://image.tmdb.org/t/p/w500/AeAjzra5IvNS1KU7Uxx7ySDb1mW.jpg",
+  "万里归途": "https://image.tmdb.org/t/p/w500/AcacHtZ4LzZvL0Wz6CzvJrXkRqT.jpg",
+  "洛杉矶之战": "https://image.tmdb.org/t/p/w500/n7ZLqZtyiZgYyDuamJ4jJey6Awo.jpg",
+  "疯狂的外星人": "https://image.tmdb.org/t/p/w500/9s2qWDzJu0uDKe076Oh60PxqFma.jpg",
+  "痞子英雄之全面开战": "https://image.tmdb.org/t/p/w500/A7rStRxfNNgzQmZwiijR2rd0U39.jpg",
+  "千与千寻": "https://image.tmdb.org/t/p/w500/9oZmkkNlI4Ktx6NTkdpeU525qSc.jpg",
+  "黑客帝国：矩阵重启": "https://image.tmdb.org/t/p/w500/kccclM6mautY9L72NS5r4zxtfxG.jpg",
+  "画皮": "https://image.tmdb.org/t/p/w500/7UrM6bzKDVw19HiQDbSJr706DwX.jpg",
+  "夺宝奇兵": "https://image.tmdb.org/t/p/w500/pinK5cM1EP9JhmQ8EZmcUzQzJnL.jpg",
+  "食神": "https://image.tmdb.org/t/p/w500/ty8CFANHXW5vF9YQYQBxi71QG8C.jpg",
+  "海扁王": "https://image.tmdb.org/t/p/w500/tm3sfHggFyfaF6F5IePZ7B0UZmN.jpg",
+  "无敌浩克": "https://image.tmdb.org/t/p/w500/hajwyo4JhDfcZ7oYhvpTrgtpSit.jpg",
+  "十二生肖": "https://image.tmdb.org/t/p/w500/wsipWlZdglRJueoXVjuP3058GZ9.jpg",
+  "一本漫画闯天涯": "https://image.tmdb.org/t/p/w500/mi9aMQlsS5kR3w7PVrgWwbcmaWm.jpg",
+  "大内密探灵灵狗": "https://image.tmdb.org/t/p/w500/7emiUrjh4g0l9npW0qIK1LnaYJX.jpg",
+  "星球大战7：原力觉醒": "https://image.tmdb.org/t/p/w500/wNdrXBAFbfgpKgprtTFnoePn86x.jpg",
+  "美人鱼": "https://image.tmdb.org/t/p/w500/iUfIVi1mI9aEyiiJIdqfWehii2i.jpg",
+  "黄金大劫案": "https://image.tmdb.org/t/p/w500/mcq9jVvRFkunQuhImz5ltra35dM.jpg",
+  "狼图腾": "https://image.tmdb.org/t/p/w500/nw9q4xEl3aNtBCB0e240n81SS8x.jpg",
+  "第五元素": "https://image.tmdb.org/t/p/w500/9dw840VOr3YBkrYxtJ7wuKNAoK5.jpg",
+  "金刚：骷髅岛": "https://image.tmdb.org/t/p/w500/ggru8qqYFNOXFKHoKj7DzzWwGnx.jpg",
+  "大灌篮": "https://image.tmdb.org/t/p/w500/4ttJz7otn4AfGdF4QdaT8b2z1Us.jpg",
+  "一个人的武林": "https://image.tmdb.org/t/p/w500/kchVm5veesO5c31f6VxNu9rvuTV.jpg",
+  "海绵宝宝": "https://image.tmdb.org/t/p/w500/rE7mi4WfvT1Kc0LxUqpMtYoG26G.jpg",
+  "大内密探零零发": "https://image.tmdb.org/t/p/w500/lhp4OVcCOIQYd6qRVfj4bnGwp87.jpg",
+  "安娜": "https://image.tmdb.org/t/p/w500/vcLOU32YBYDGEvqOthjoJqFk2cx.jpg",
+  "王朝的女人·杨贵妃": "https://image.tmdb.org/t/p/w500/A1eHKkxbkRZ9BFXple1a2RV1qml.jpg",
+  "三体": "https://image.tmdb.org/t/p/w500/6RHyhGufPWrQsk77XSC831zNof3.jpg",
+  "西游伏妖篇": "https://image.tmdb.org/t/p/w500/13931wJDAnAgjk6Y4HSvW7yz9KY.jpg",
+  "咒怨": "https://image.tmdb.org/t/p/w500/fXmo4r0iXBk6kOl8h0GRkMgR9ML.jpg",
+  "赤裸特工": "https://image.tmdb.org/t/p/w500/catdFHtmRKhhNEOVvzlHCCklHea.jpg",
+  "爱情公寓": "https://image.tmdb.org/t/p/w500/l2NL0PYeriRpJ7gGFRLuy4x14NB.jpg",
+  "新喜剧之王": "https://image.tmdb.org/t/p/w500/6RSyZkqyPpuj02Q8785ujAhtDNy.jpg",
+  "低俗喜剧": "https://image.tmdb.org/t/p/w500/l5u81ScZjdQZQ3o4toQcuydgwjR.jpg",
+};
+
+const moviesData = [
+{"title":"赌圣","my_rating":"4","douban_rating":"7.9","year":"1990","region":"香港","genres":["动作","喜剧","无厘头"],"moods":["爆笑"],"directors":["元奎","刘镇伟"],"actors":["周星驰","张敏"],"comment":"","url":"https://movie.douban.com/subject/1298644/"},
+{"title":"美国工厂","my_rating":"4","douban_rating":"8.4","year":"2019","region":"美国","genres":["商业","社会","纪录片"],"moods":["微笑"],"directors":["史蒂文·博格纳尔","朱莉娅·赖克特"],"actors":["曹德旺","王河"],"comment":"","url":"https://movie.douban.com/subject/30390700/"},
+{"title":"花样年华","my_rating":"4","douban_rating":"8.8","year":"2000","region":"香港","genres":["温情","爱情","西格玛"],"moods":["温情"],"directors":["王家卫"],"actors":["张曼玉","梁朝伟"],"comment":"","url":"https://movie.douban.com/subject/1291557/"},
+{"title":"钢的琴","my_rating":"4","douban_rating":"8.5","year":"2010","region":"内地","genres":["乡土","喜剧","小人物","日常","社会"],"moods":["微笑","温情"],"directors":["张猛"],"actors":["王千源","秦海璐"],"comment":"","url":"https://movie.douban.com/subject/4876722/"},
+{"title":"现代启示录","my_rating":"4","douban_rating":"8.5","year":"1979","region":"美国","genres":["战争","政治","讽刺"],"moods":["抑郁","温情"],"directors":["弗朗西斯·福特·科波拉"],"actors":["马丁·辛","马龙·白兰度"],"comment":"","url":"https://movie.douban.com/subject/1292260/"},
+{"title":"海上钢琴师","my_rating":"4","douban_rating":"9.3","year":"1998","region":"意大利","genres":["奇幻","音乐"],"moods":["微笑"],"directors":["朱塞佩·托纳多雷"],"actors":["普路特·泰勒·文斯","蒂姆·罗斯"],"comment":"","url":"https://movie.douban.com/subject/1292001/"},
+{"title":"降临","my_rating":"4","douban_rating":"7.8","year":"2016","region":"加拿大, 美国","genres":["悬疑","灾难","科学","科幻"],"moods":["温情","紧张"],"directors":["丹尼斯·维伦纽瓦"],"actors":["杰瑞米·雷纳","艾米·亚当斯"],"comment":"","url":"https://movie.douban.com/subject/21324900/"},
+{"title":"霍比特人3：五军之战","my_rating":"4","douban_rating":"8.7","year":"2014","region":"新西兰, 美国","genres":["冒险","动作","大场面","奇幻"],"moods":["温情","爆杀"],"directors":["彼得·杰克逊"],"actors":["伊恩·麦克莱恩","马丁·弗瑞曼"],"comment":"","url":"https://movie.douban.com/subject/2973079/"},
+{"title":"头文字D","my_rating":"4","douban_rating":"7.8","year":"2005","region":"日本, 香港","genres":["动作","学校","爱情","西格玛","运动","青春"],"moods":["温情","紧张"],"directors":["刘伟强","麦兆辉"],"actors":["周杰伦","陈冠希"],"comment":"","url":"https://movie.douban.com/subject/1329562/"},
+{"title":"小武","my_rating":"4","douban_rating":"8.6","year":"1998","region":"内地, 香港","genres":["乡土","爱情","社会","讽刺"],"moods":["抑郁","温情"],"directors":["贾樟柯"],"actors":["王宏伟","郝鸿建"],"comment":"","url":"https://movie.douban.com/subject/1291851/"},
+{"title":"濑户内海","my_rating":"4","douban_rating":"8.3","year":"2016","region":"日本","genres":["喜剧","学校","日常","温情","都市"],"moods":["微笑","温情"],"directors":["大森立嗣"],"actors":["池松壮亮","菅田将晖"],"comment":"","url":"https://movie.douban.com/subject/26362351/"},
+{"title":"功夫熊猫3","my_rating":"4","douban_rating":"7.8","year":"2016","region":"内地, 美国","genres":["冒险","功夫","动作","动画","喜剧","童年"],"moods":["爆杀","爆笑"],"directors":["亚历山德罗·卡罗尼","吕寅荣"],"actors":["布莱恩·克兰斯顿","杰克·布莱克"],"comment":"","url":"https://movie.douban.com/subject/11589036/"},
+{"title":"寄生虫","my_rating":"4","douban_rating":"8.8","year":"2019","region":"韩国","genres":["复仇","小人物","社会","都市"],"moods":["微笑","紧张"],"directors":["奉俊昊"],"actors":["宋康昊","李善均"],"comment":"","url":"https://movie.douban.com/subject/27010768/"},
+{"title":"T省的84·85年","my_rating":"4","douban_rating":"8.7","year":"1986","region":"内地","genres":["历史","政治","社会","讽刺"],"moods":["微笑"],"directors":["杨延晋"],"actors":["叶志康","达式常"],"comment":"","url":"https://movie.douban.com/subject/3369426/"},
+{"title":"巴黎夏日","my_rating":"4","douban_rating":"8.1","year":"2025","region":"法国","genres":["喜剧","日常","社会","都市"],"moods":["微笑","温情"],"directors":["瓦伦丁·卡迪奇"],"actors":["布兰迪尼·马德克","英迪亚·海尔"],"comment":"扑面而来的巴黎夏日气息","url":"https://movie.douban.com/subject/36742572/"},
+{"title":"小鬼当家","my_rating":"4","douban_rating":"8.5","year":"1990","region":"美国","genres":["喜剧","家庭","犯罪","童年"],"moods":["微笑","温情"],"directors":["克里斯·哥伦布"],"actors":["乔·佩西","麦考利·卡尔金"],"comment":"","url":"https://movie.douban.com/subject/1293088/"},
+{"title":"夜·店","my_rating":"4","douban_rating":"6.8","year":"2009","region":"内地","genres":["喜剧","小人物","无厘头","社会"],"moods":["爆笑","紧张"],"directors":["杨庆"],"actors":["徐峥","李小璐"],"comment":"","url":"https://movie.douban.com/subject/3683409/"},
+{"title":"精武英雄","my_rating":"4","douban_rating":"8.7","year":"1994","region":"内地, 香港","genres":["动作","爱情"],"moods":["爆杀"],"directors":["陈嘉上"],"actors":["中山忍","李连杰"],"comment":"","url":"https://movie.douban.com/subject/1292895/"},
+{"title":"沉默的羔羊","my_rating":"4","douban_rating":"8.9","year":"1991","region":"美国","genres":["女性","宗教","惊悚","犯罪","社会","精神","警匪","高智商"],"moods":["抑郁","温情","紧张"],"directors":["乔纳森·戴米"],"actors":["安东尼·霍普金斯","朱迪·福斯特"],"comment":"","url":"https://movie.douban.com/subject/1293544/"},
+{"title":"黎明的一切","my_rating":"4","douban_rating":"7.8","year":"2024","region":"日本","genres":["日常","温情","爱情","社会","都市"],"moods":["抑郁","温情"],"directors":["三宅唱"],"actors":["上白石萌音","松村北斗"],"comment":"让人安静下来的电影，治愈世界两小时，仰望星空","url":"https://movie.douban.com/subject/36135198/"},
+{"title":"流浪地球2","my_rating":"4","douban_rating":"8.3","year":"2023","region":"内地","genres":["冒险","太空","灾难","科幻"],"moods":["微笑","紧张"],"directors":["郭帆"],"actors":["刘德华","吴京"],"comment":"","url":"https://movie.douban.com/subject/35267208/"},
+{"title":"加勒比海盗5：死无对证","my_rating":"4","douban_rating":"7.2","year":"2017","region":"美国","genres":["冒险","动作","喜剧","奇幻"],"moods":["爆杀","爆笑"],"directors":["乔阿吉姆·罗恩尼","艾斯彭·山德伯格"],"actors":["布伦顿·思韦茨","约翰尼·德普"],"comment":"","url":"https://movie.douban.com/subject/6311303/"},
+{"title":"小偷家族","my_rating":"4","douban_rating":"8.7","year":"2018","region":"日本","genres":["家庭","温情","童年","都市"],"moods":["温情"],"directors":["是枝裕和"],"actors":["中川雅也","安藤樱"],"comment":"冷峻的思考，温暖的人性","url":"https://movie.douban.com/subject/27622447/"},
+{"title":"三个老枪手","my_rating":"4","douban_rating":"7.8","year":"2017","region":"美国","genres":["喜剧","枪械","犯罪","警匪"],"moods":["微笑","温情"],"directors":["扎克·布拉夫"],"actors":["摩根·弗里曼","迈克尔·凯恩"],"comment":"","url":"https://movie.douban.com/subject/26266085/"},
+{"title":"明日边缘","my_rating":"4","douban_rating":"8.2","year":"2014","region":"加拿大, 美国","genres":["动作","枪械","爱情","科幻"],"moods":["爆杀","紧张"],"directors":["道格·里曼"],"actors":["汤姆·克鲁斯","艾米莉·布朗特"],"comment":"","url":"https://movie.douban.com/subject/4746257/"},
+{"title":"博物馆奇妙夜","my_rating":"4","douban_rating":"7.7","year":"2006","region":"美国, 英国","genres":["冒险","动作","喜剧","奇幻","家庭"],"moods":["微笑"],"directors":["肖恩·利维"],"actors":["本·斯蒂勒","欧文·威尔逊"],"comment":"","url":"https://movie.douban.com/subject/1835843/"},
+{"title":"奥本海默","my_rating":"4","douban_rating":"8.8","year":"2023","region":"美国, 英国","genres":["传记","历史","大场面","政治","科学","西格玛"],"moods":["温情"],"directors":["克里斯托弗·诺兰"],"actors":["基里安·墨菲","艾米莉·布朗特"],"comment":"","url":"https://movie.douban.com/subject/35593344/"},
+{"title":"影","my_rating":"4","douban_rating":"7.2","year":"2018","region":"内地, 香港","genres":["动作","古装","武侠"],"moods":["温情"],"directors":["张艺谋"],"actors":["孙俪","邓超"],"comment":"","url":"https://movie.douban.com/subject/4864908/"},
+{"title":"晒后假日","my_rating":"4","douban_rating":"8.2","year":"2022","region":"美国, 英国","genres":["家庭","抑郁","旅行","温情","童年"],"moods":["微笑","温情"],"directors":["夏洛特·威尔斯"],"actors":["保罗·麦斯卡","弗兰基·科里奥"],"comment":"回到过去，但是女孩视角","url":"https://movie.douban.com/subject/35876302/"},
+{"title":"所罗门的伪证前篇：事件","my_rating":"4","douban_rating":"6.6","year":"2015","region":"日本","genres":["悬疑","推理","社会","童年","都市"],"moods":["抑郁","温情"],"directors":["成岛出"],"actors":["板垣瑞生","藤野凉子"],"comment":"","url":"https://movie.douban.com/subject/25799475/"},
+{"title":"重返十七岁","my_rating":"4","douban_rating":"7.4","year":"2009","region":"美国","genres":["喜剧","奇幻","学校","爱情"],"moods":["微笑"],"directors":["布尔·斯蒂尔斯"],"actors":["扎克·埃夫隆","莱斯利·曼恩"],"comment":"","url":"https://movie.douban.com/subject/2213591/"},
+{"title":"三块广告牌","my_rating":"4","douban_rating":"8.7","year":"2017","region":"美国, 英国","genres":["乡土","动作","复仇","女性","家庭","犯罪","警匪"],"moods":["温情","爆杀","紧张"],"directors":["马丁·麦克唐纳"],"actors":["伍迪·哈里森","弗兰西斯·麦克多蒙德"],"comment":"","url":"https://movie.douban.com/subject/26611804/"},
+{"title":"方形","my_rating":"4","douban_rating":"7.7","year":"2017","region":"丹麦, 德国, 法国, 瑞典","genres":["喜剧","社会","讽刺","都市"],"moods":["温情"],"directors":["鲁本·奥斯特伦德"],"actors":["伊丽莎白·莫斯","克拉斯·邦"],"comment":"思考当下，并且表现当下是需要勇气的","url":"https://movie.douban.com/subject/26610229/"},
+{"title":"公民凯恩","my_rating":"4","douban_rating":"8.8","year":"1941","region":"美国","genres":["悬疑"],"moods":["温情"],"directors":["奥逊·威尔斯"],"actors":["奥逊·威尔斯","约瑟夫·科顿"],"comment":"","url":"https://movie.douban.com/subject/1292288/"},
+{"title":"毒战","my_rating":"4","douban_rating":"7.6","year":"2012","region":"内地, 香港","genres":["犯罪","警匪","黑帮"],"moods":["爆杀","紧张"],"directors":["杜琪峰"],"actors":["古天乐","孙红雷"],"comment":"节奏紧凑，废话不多说，过瘾的警匪片","url":"https://movie.douban.com/subject/10344754/"},
+{"title":"黄昏双镖客","my_rating":"4","douban_rating":"8.9","year":"1965","region":"意大利, 西德, 西班牙","genres":["反转","枪械","西部"],"moods":["温情","紧张"],"directors":["赛尔乔·莱昂内"],"actors":["克林特·伊斯特伍德","李·范·克里夫"],"comment":"","url":"https://movie.douban.com/subject/1295586/"},
+{"title":"赌侠2：上海滩赌圣","my_rating":"4","douban_rating":"7.8","year":"1991","region":"香港","genres":["喜剧","奇幻","无厘头"],"moods":["爆笑"],"directors":["王晶"],"actors":["周星驰","巩俐"],"comment":"","url":"https://movie.douban.com/subject/1302977/"},
+{"title":"怦然心动","my_rating":"4","douban_rating":"9.1","year":"2010","region":"美国","genres":["喜剧","学校","爱情","青春"],"moods":["微笑","温情"],"directors":["罗伯·莱纳"],"actors":["卡兰·麦克奥利菲","玛德琳·卡罗尔"],"comment":"","url":"https://movie.douban.com/subject/3319755/"},
+{"title":"8英里","my_rating":"4","douban_rating":"8.3","year":"2002","region":"德国, 美国","genres":["日常","音乐","黑帮"],"moods":["微笑","紧张"],"directors":["柯蒂斯·汉森"],"actors":["埃米纳姆","金·贝辛格"],"comment":"","url":"https://movie.douban.com/subject/1307853/"},
+{"title":"封神第一部：朝歌风云","my_rating":"4","douban_rating":"7.7","year":"2023","region":"内地","genres":["动作","古装","大场面","奇幻"],"moods":["爆杀"],"directors":["乌尔善"],"actors":["李雪健","费翔"],"comment":"","url":"https://movie.douban.com/subject/10604086/"},
+{"title":"永远的车神","my_rating":"4","douban_rating":"9.1","year":"2011","region":"法国, 美国, 英国","genres":["传记","纪录片","西格玛","运动"],"moods":["紧张"],"directors":["阿斯弗·卡帕迪尔"],"actors":["Leme","Reginaldo","艾尔顿·塞纳"],"comment":"","url":"https://movie.douban.com/subject/3718778/"},
+{"title":"敢梦敢当","my_rating":"4","douban_rating":"8.5","year":"2019","region":"内地","genres":["励志","纪录片","运动"],"moods":["微笑","紧张"],"directors":["杨帆"],"actors":["易建联","杜锋"],"comment":"","url":"https://movie.douban.com/subject/34881503/"},
+{"title":"唐伯虎点秋香","my_rating":"4","douban_rating":"8.8","year":"1993","region":"香港","genres":["古装","喜剧","无厘头","爱情"],"moods":["爆笑"],"directors":["李力持"],"actors":["周星驰","巩俐"],"comment":"","url":"https://movie.douban.com/subject/1306249/"},
+{"title":"荒野猎人","my_rating":"4","douban_rating":"8","year":"2015","region":"台湾, 美国, 香港","genres":["冒险","动作","复仇","悬疑","精神","西部"],"moods":["温情","爆杀"],"directors":["亚历杭德罗·冈萨雷斯·伊尼亚里图"],"actors":["汤姆·哈迪","莱昂纳多·迪卡普里奥"],"comment":"","url":"https://movie.douban.com/subject/5327268/"},
+{"title":"无间道风云","my_rating":"4","douban_rating":"7.3","year":"2006","region":"美国, 香港","genres":["反转","犯罪","西格玛","警匪","黑帮"],"moods":["温情","爆杀","紧张"],"directors":["马丁·斯科塞斯"],"actors":["莱昂纳多·迪卡普里奥","马特·达蒙"],"comment":"","url":"https://movie.douban.com/subject/1315316/"},
+{"title":"赌神","my_rating":"4","douban_rating":"8.5","year":"1989","region":"香港","genres":["喜剧","西格玛","赌博"],"moods":["爆笑"],"directors":["王晶"],"actors":["刘德华","周润发"],"comment":"","url":"https://movie.douban.com/subject/1300883/"},
+{"title":"录取通知","my_rating":"4","douban_rating":"7.6","year":"2006","region":"美国","genres":["励志","喜剧","学校","青春"],"moods":["爆笑"],"directors":["斯蒂夫·平克"],"actors":["乔纳·希尔","贾斯汀·朗"],"comment":"","url":"https://movie.douban.com/subject/1815638/"},
+{"title":"疾速追杀2","my_rating":"4","douban_rating":"7.9","year":"2017","region":"美国, 香港","genres":["动作","枪械","犯罪","西格玛"],"moods":["爆杀","紧张"],"directors":["查德·斯塔赫斯基"],"actors":["基努·里维斯","里卡尔多·斯卡马奇奥"],"comment":"","url":"https://movie.douban.com/subject/26333560/"},
+{"title":"穆赫兰道","my_rating":"4","douban_rating":"8.4","year":"2001","region":"法国, 美国","genres":["同性","后现代","悬疑","惊悚","精神","美女"],"moods":["抑郁","温情","紧张"],"directors":["大卫·林奇"],"actors":["劳拉·哈灵","娜奥米·沃茨"],"comment":"","url":"https://movie.douban.com/subject/1292217/"},
+{"title":"天鹰战士：最后的冲击","my_rating":"4","douban_rating":"9.1","year":"2021","region":"日本","genres":["动画","抑郁","科幻","都市"],"moods":["抑郁"],"directors":["中山胜一","前田真宏","庵野秀明","鹤卷和哉"],"actors":["林原惠美","绪方惠美"],"comment":"决定补完前面的","url":"https://movie.douban.com/subject/10428501/"},
+{"title":"斯巴达300勇士","my_rating":"4","douban_rating":"7.9","year":"2006","region":"美国","genres":["动作","历史","大场面","战争"],"moods":["爆杀"],"directors":["扎克·施奈德"],"actors":["杰拉德·巴特勒","琳娜·海蒂"],"comment":"","url":"https://movie.douban.com/subject/1853176/"},
+{"title":"集结号","my_rating":"4","douban_rating":"8.2","year":"2007","region":"内地, 香港","genres":["传记","历史","战争"],"moods":["紧张"],"directors":["冯小刚"],"actors":["张涵予","邓超"],"comment":"","url":"https://movie.douban.com/subject/1907464/"},
+{"title":"老男孩","my_rating":"4","douban_rating":"8.2","year":"2003","region":"韩国","genres":["动作","复仇","悬疑"],"moods":["爆杀","紧张"],"directors":["朴赞郁"],"actors":["刘智泰","崔岷植"],"comment":"","url":"https://movie.douban.com/subject/1308865/"},
+{"title":"罗小黑战记","my_rating":"4","douban_rating":"8","year":"2019","region":"内地","genres":["动作","动画","审美"],"moods":["温情"],"directors":["木头"],"actors":["山新","郝祥海"],"comment":"画工很好，简单，可爱，治愈，写实","url":"https://movie.douban.com/subject/26709258/"},
+{"title":"利刃出鞘","my_rating":"4","douban_rating":"8.1","year":"2019","region":"美国","genres":["喜剧","悬疑","推理","犯罪","西格玛"],"moods":["微笑","紧张"],"directors":["莱恩·约翰逊"],"actors":["丹尼尔·克雷格","安娜·德·阿玛斯"],"comment":"第一次看推理类电影时能够猜到关键线索和凶手","url":"https://movie.douban.com/subject/30318116/"},
+{"title":"色，戒","my_rating":"4","douban_rating":"8.7","year":"2007","region":"内地, 台湾, 美国, 香港","genres":["历史","情色","战争","爱情","西格玛"],"moods":["温情"],"directors":["李安"],"actors":["梁朝伟","汤唯"],"comment":"","url":"https://movie.douban.com/subject/1828115/"},
+{"title":"逃学威龙2","my_rating":"4","douban_rating":"7.9","year":"1992","region":"香港","genres":["喜剧","无厘头"],"moods":["爆笑"],"directors":["陈嘉上"],"actors":["周星驰","张敏"],"comment":"","url":"https://movie.douban.com/subject/1296201/"},
+{"title":"突袭","my_rating":"4","douban_rating":"7.9","year":"2011","region":"印度尼西亚, 法国, 美国","genres":["动作","犯罪","警匪"],"moods":["紧张"],"directors":["加雷斯·埃文斯"],"actors":["乔·塔斯利姆","伊科·乌艾斯"],"comment":"过瘾！！！","url":"https://movie.douban.com/subject/6771529/"},
+{"title":"性爱宝典","my_rating":"4","douban_rating":"7.9","year":"1972","region":"美国","genres":["喜剧","情色","短片","讽刺"],"moods":["微笑"],"directors":["伍迪·艾伦"],"actors":["伍迪·艾伦","约翰·卡拉丁"],"comment":"","url":"https://movie.douban.com/subject/1295460/"},
+{"title":"生化危机","my_rating":"4","douban_rating":"8.3","year":"2002","region":"加拿大, 德国, 法国, 美国, 英国","genres":["丧尸","动作","恐怖","科幻","美女"],"moods":["爆杀"],"directors":["保罗·安德森"],"actors":["米拉·乔沃维奇","米歇尔·罗德里格兹"],"comment":"","url":"https://movie.douban.com/subject/1306809/"},
+{"title":"爱尔兰人","my_rating":"4","douban_rating":"8.8","year":"2019","region":"美国","genres":["枪械","犯罪","西格玛","黑帮"],"moods":["温情","紧张"],"directors":["马丁·斯科塞斯"],"actors":["罗伯特·德尼罗","阿尔·帕西诺"],"comment":"","url":"https://movie.douban.com/subject/6981153/"},
+{"title":"谍影重重2","my_rating":"4","douban_rating":"8.7","year":"2004","region":"德国, 美国","genres":["动作","反转","悬疑","枪械","警匪"],"moods":["爆杀","紧张"],"directors":["保罗·格林格拉斯"],"actors":["布莱恩·考克斯","马特·达蒙"],"comment":"","url":"https://movie.douban.com/subject/1308767/"},
+{"title":"少年的你","my_rating":"4","douban_rating":"8.2","year":"2019","region":"内地, 香港","genres":["学校","爱情","犯罪","青春"],"moods":["温情","紧张"],"directors":["曾国祥"],"actors":["周冬雨","易烊千玺"],"comment":"","url":"https://movie.douban.com/subject/30166972/"},
+{"title":"白日梦想家","my_rating":"4","douban_rating":"8.6","year":"2013","region":"美国, 英国","genres":["冒险","励志","喜剧","旅行","自然景观","都市"],"moods":["爆杀","爆笑"],"directors":["本·斯蒂勒"],"actors":["克里斯汀·韦格","本·斯蒂勒"],"comment":"不说了，走！","url":"https://movie.douban.com/subject/2133323/"},
+{"title":"赤道","my_rating":"4","douban_rating":"6.3","year":"2015","region":"内地, 香港","genres":["动作","枪械","犯罪","警匪"],"moods":["爆杀","紧张"],"directors":["梁乐民","陆剑青"],"actors":["张学友","张家辉"],"comment":"","url":"https://movie.douban.com/subject/24987018/"},
+{"title":"爱在黎明破晓前","my_rating":"4","douban_rating":"8.8","year":"1995","region":"奥地利, 瑞士, 美国","genres":["日常","爱情"],"moods":["微笑","温情"],"directors":["理查德·林克莱特"],"actors":["伊桑·霍克","朱莉·德尔佩"],"comment":"一直在问，怎么还没到9点半","url":"https://movie.douban.com/subject/1296339/"},
+{"title":"杀死一只知更鸟","my_rating":"4","douban_rating":"8.6","year":"1962","region":"美国","genres":["政治","犯罪","社会","童年"],"moods":["微笑","温情"],"directors":["罗伯特·马利根"],"actors":["格利高里·派克","约翰·梅根纳"],"comment":"","url":"https://movie.douban.com/subject/1297991/"},
+{"title":"傻瓜入狱记","my_rating":"4","douban_rating":"7.8","year":"1969","region":"美国","genres":["喜剧","爱情","犯罪","社会","讽刺"],"moods":["微笑","温情"],"directors":["伍迪·艾伦"],"actors":["伍迪·艾伦","珍妮特·玛戈林"],"comment":"一如既往的伍迪艾伦式幽默","url":"https://movie.douban.com/subject/1298191/"},
+{"title":"最后的武士","my_rating":"4","douban_rating":"7.9","year":"2003","region":"新西兰, 日本, 美国","genres":["动作","历史","爱情","西格玛"],"moods":["温情","爆杀","紧张"],"directors":["爱德华·兹威克"],"actors":["汤姆·克鲁斯","渡边谦"],"comment":"日版《尚气》","url":"https://movie.douban.com/subject/1299383/"},
+{"title":"黄飞鸿之三：狮王争霸","my_rating":"4","douban_rating":"8.2","year":"1992","region":"内地, 香港","genres":["功夫","动作","古装","武侠"],"moods":["爆杀"],"directors":["徐克"],"actors":["关之琳","李连杰"],"comment":"","url":"https://movie.douban.com/subject/1292704/"},
+{"title":"极恶非道","my_rating":"4","douban_rating":"8","year":"2010","region":"日本","genres":["动作","复仇","犯罪","都市","黑帮"],"moods":["微笑","爆杀","紧张"],"directors":["北野武"],"actors":["北野武","椎名桔平"],"comment":"","url":"https://movie.douban.com/subject/3819939/"},
+{"title":"闪光少女","my_rating":"4","douban_rating":"7.2","year":"2017","region":"内地","genres":["喜剧","学校","音乐","青春"],"moods":["爆笑","温情"],"directors":["王冉"],"actors":["徐璐","彭昱畅"],"comment":"民乐还能这么燃？中西对决好热血","url":"https://movie.douban.com/subject/26366452/"},
+{"title":"孤独的美食家","my_rating":"4","douban_rating":"9","year":"2012","region":"日本","genres":["日常","美食"],"moods":["微笑","温情"],"directors":["宝来忠昭","沟屋忠司"],"actors":["松重丰"],"comment":"深夜发吃，报复社会，孤独的美食家每一季都是经典","url":"https://movie.douban.com/subject/10456011/"},
+{"title":"疯狂的石头","my_rating":"4","douban_rating":"8.4","year":"2006","region":"内地, 香港","genres":["喜剧","犯罪","无厘头"],"moods":["爆笑","紧张"],"directors":["宁浩"],"actors":["郭涛","刘桦"],"comment":"","url":"https://movie.douban.com/subject/1862151/"},
+{"title":"美食总动员","my_rating":"4","douban_rating":"8.5","year":"2007","region":"美国","genres":["喜剧","奇幻","动画","美食"],"moods":["微笑","温情"],"directors":["布拉德·伯德","简·皮克尔特"],"actors":["帕顿·奥斯瓦尔特","卢顿·米恩"],"comment":"谁说科学怪人不能当大厨，老鼠也能成为料理大师！","url":"https://movie.douban.com/subject/1793926/"},
+{"title":"完美的世界","my_rating":"4","douban_rating":"9.1","year":"1993","region":"美国","genres":["犯罪","家庭","温情","逃亡"],"moods":["温情","紧张"],"directors":["克林特·伊斯特伍德"],"actors":["凯文·科斯特纳","克林特·伊斯特伍德"],"comment":"","url":"https://movie.douban.com/subject/1316945/"},
+{"title":"疯狂的石头","my_rating":"4","douban_rating":"8.4","year":"2006","region":"内地, 香港","genres":["喜剧","犯罪","无厘头"],"moods":["爆笑","紧张"],"directors":["宁浩"],"actors":["郭涛","刘桦"],"comment":"","url":"https://movie.douban.com/subject/1862151/"}
+];
+
+const moodMap = {
+    '冲': ['爆杀', '紧张'],
+    '大笑': ['爆笑'],
+    '微笑': ['微笑', '温情'],
+    '平常': ['平常'],
+    '温情': ['温情', '感动'],
+    '紧张': ['紧张'],
+    '感动': ['感动', '温情']
+};
+
+const genreMap = {
+    '喜剧': ['喜剧'],
+    '动作': ['动作'],
+    '爱情': ['爱情'],
+    '动画': ['动画'],
+    '西格玛': ['西格玛'],
+    '反转': ['反转'],
+    '战争': ['战争'],
+    '女性': ['女性'],
+    '场面': ['大场面'],
+    '励志': ['励志'],
+    '警匪': ['警匪', '犯罪'],
+    '自然': ['自然景观'],
+    '商业': ['商业'],
+    '科幻': ['科幻'],
+    '都市': ['都市'],
+    '道德': ['道德'],
+    '家庭': ['家庭'],
+    '社会': ['社会'],
+    '经典': ['经典'],
+    '权谋': ['权谋'],
+    '后现代': ['后现代']
+};
+
+const regionMap = {
+    '大陆': ['内地'],
+    'hk': ['香港'],
+    'tw': ['台湾'],
+    'kr': ['韩国'],
+    'jp': ['日本'],
+    'ym': ['美国', '英国'],
+    'eu': ['法国', '意大利', '德国', '欧洲'],
+    'niche': ['印度', '巴西', '东南亚', '伊朗']
+};
+
+let q1Answer = '';
+
+function handleQ1(radio) {
+    q1Answer = radio.value;
+    document.getElementById('q2').style.display = q1Answer === 'A' ? 'block' : 'none';
+    document.getElementById('q3').style.display = q1Answer === 'A' ? 'none' : 'block';
+}
+
+function getVisibleQuestionSequence() {
+    return q1Answer === 'A' ? [1, 2, 4, 5, 6] : [1, 3, 4, 5, 6];
+}
+
+function nextQuestion(currentQ) {
+    const seq = getVisibleQuestionSequence();
+    const currentIndex = seq.indexOf(currentQ);
+    if (currentIndex < seq.length - 1) {
+        document.getElementById('q' + currentQ).classList.remove('active');
+        document.getElementById('q' + seq[currentIndex + 1]).classList.add('active');
+        updateProgress(seq[currentIndex + 1]);
+    }
+}
+
+function prevQuestion(currentQ) {
+    const seq = getVisibleQuestionSequence();
+    const currentIndex = seq.indexOf(currentQ);
+    if (currentIndex > 0) {
+        document.getElementById('q' + currentQ).classList.remove('active');
+        document.getElementById('q' + seq[currentIndex - 1]).classList.add('active');
+        updateProgress(seq[currentIndex - 1]);
+    }
+}
+
+function updateProgress(currentQ) {
+    let progress = 0;
+    if (currentQ === 1 && q1Answer) progress = 15;
+    else if (currentQ === 2) progress = 30;
+    else if (currentQ === 3) progress = 45;
+    else if (currentQ === 4) progress = 60;
+    else if (currentQ === 5) progress = 75;
+    else if (currentQ === 6) progress = 90;
+    else if (currentQ === 'submitted') progress = 100;
+    document.getElementById('progressFill').style.width = progress + '%';
+}
+
+function getSelectedGenres() {
+    const selected = [];
+    if (q1Answer === 'A') {
+        Array.from(document.querySelectorAll('input[name="q2"]:checked')).forEach(cb => {
+            if (genreMap[cb.value]) selected.push(...genreMap[cb.value]);
+        });
+    } else {
+        Array.from(document.querySelectorAll('input[name="q3"]:checked')).forEach(cb => {
+            if (genreMap[cb.value]) selected.push(...genreMap[cb.value]);
+        });
+    }
+    return [...new Set(selected)];
+}
+
+function getSelectedMoods() {
+    const selected = [];
+    Array.from(document.querySelectorAll('input[name="q4"]:checked')).forEach(cb => {
+        if (moodMap[cb.value]) selected.push(...moodMap[cb.value]);
+    });
+    return [...new Set(selected)];
+}
+
+function getYearRange() {
+    const ranges = [];
+    Array.from(document.querySelectorAll('input[name="q5"]:checked')).forEach(cb => {
+        const val = cb.value;
+        if (val === 'all') {
+            ranges.push({ min: 1900, max: 2030 });
+        } else if (val === 'classic') {
+            ranges.push({ min: 1900, max: 1970 });
+        } else if (val === 'modern') {
+            ranges.push({ min: 1970, max: 1990 });
+        } else if (val === 'millennium') {
+            ranges.push({ min: 1990, max: 2010 });
+        } else if (val === 'recent10') {
+            ranges.push({ min: 2010, max: 2030 });
+        } else if (val === 'recent5') {
+            ranges.push({ min: 2020, max: 2030 });
+        }
+    });
+    return ranges;
+}
+
+function getSelectedRegions() {
+    const selected = [];
+    Array.from(document.querySelectorAll('input[name="q6"]:checked')).forEach(cb => {
+        if (cb.value !== 'all' && regionMap[cb.value]) selected.push(...regionMap[cb.value]);
+    });
+    return [...new Set(selected)];
+}
+
+function getRecommendations() {
+    const selectedGenres = getSelectedGenres();
+    const selectedMoods = getSelectedMoods();
+    const selectedYearRanges = getYearRange();
+    const selectedRegions = getSelectedRegions();
+    
+    const matched = moviesData.filter(movie => {
+        if (selectedGenres.length > 0) {
+            const hasGenre = selectedGenres.some(g => movie.genres.includes(g));
+            if (!hasGenre) return false;
+        }
+        
+        if (selectedMoods.length > 0) {
+            const hasMood = selectedMoods.some(m => movie.moods.includes(m));
+            if (!hasMood) return false;
+        }
+        
+        if (selectedYearRanges.length > 0) {
+            const year = parseInt(movie.year);
+            const inYearRange = selectedYearRanges.some(range => year >= range.min && year <= range.max);
+            if (!inYearRange) return false;
+        }
+        
+        if (selectedRegions.length > 0) {
+            const hasRegion = selectedRegions.some(r => movie.region.includes(r));
+            if (!hasRegion) return false;
+        }
+        
+        return true;
+    });
+    
+    matched.sort((a, b) => {
+        const ratingA = parseInt(a.my_rating);
+        const ratingB = parseInt(b.my_rating);
+        if (ratingA !== ratingB) return ratingB - ratingA;
+        return b.douban_rating - a.douban_rating;
+    });
+    
+    return matched;
+}
+
+function getGradientColor(title) {
+    const colors = [
+        ['#FF6B6B', '#FFE66D'],
+        ['#4ECDC4', '#45B7D1'],
+        ['#96CEB4', '#FFEAA7'],
+        ['#DDA0DD', '#98D8C8'],
+        ['#F7DC6F', '#BB8FCE'],
+        ['#85C1E9', '#F8B500'],
+        ['#F0A500', '#F05F40'],
+        ['#6C5CE7', '#A29BFE'],
+        ['#00B894', '#55EFC4'],
+        ['#E17055', '#FDCB6E']
+    ];
+    let hash = 0;
+    for (let i = 0; i < title.length; i++) {
+        hash = title.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    const index = Math.abs(hash) % colors.length;
+    return colors[index];
+}
+
+function loadBaiduPoster(movie, container) {
+    const searchQuery = encodeURIComponent(`${movie.title} ${movie.year} 电影海报`);
+    const baiduImageUrl = `https://image.baidu.com/search/index?tn=baiduimage&word=${searchQuery}`;
+    
+    // 直接使用百度图片搜索的首图（通过soutu API）
+    const baiduSoutuUrl = `https://soutu.baidu.com/search/image?queryImageUrl=&queryWord=${searchQuery}&from=home`;
+    
+    // 为了直接显示海报，我们使用静态海报占位符，并在用户点击时跳转到百度图片
+    // 同时，我们可以使用一些常见电影的默认海报
+    const defaultPosters = {
+        '赌圣': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1298644.jpg',
+        '美国工厂': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p30390700.jpg',
+        '花样年华': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1291557.jpg',
+        '钢的琴': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p4876722.jpg',
+        '现代启示录': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1292260.jpg',
+        '海上钢琴师': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1292001.jpg',
+        '降临': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p21324900.jpg',
+        '霍比特人3：五军之战': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p2973079.jpg',
+        '头文字D': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1329562.jpg',
+        '初吻': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1340517.jpg',
+        '国产凌凌漆': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1307739.jpg',
+        '纽约的一个雨天': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p27089612.jpg',
+        '爱乐之城': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p25934014.jpg',
+        '秋刀鱼之味': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1294433.jpg',
+        '第六感生死缘': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1299769.jpg',
+        '疯狂的赛车': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p2124703.jpg',
+        '双姝奇缘': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1421309.jpg',
+        '喜剧之王': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1302425.jpg',
+        '环太平洋': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p5323968.jpg',
+        '英雄': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1306123.jpg',
+        '我是传奇': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1820156.jpg',
+        '本杰明·巴顿奇事': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1485260.jpg',
+        '小武': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1291851.jpg',
+        '濑户内海': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p26362351.jpg',
+        '功夫熊猫3': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p11589036.jpg',
+        '寄生虫': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p27010768.jpg',
+        '小鬼当家': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1293088.jpg',
+        '夜·店': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p3683409.jpg',
+        '精武英雄': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1292895.jpg',
+        '沉默的羔羊': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1293544.jpg',
+        '流浪地球2': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p35267208.jpg',
+        '加勒比海盗5：死无对证': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p6311303.jpg',
+        '小偷家族': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p27622447.jpg',
+        '三个老枪手': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p26266085.jpg',
+        '明日边缘': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p4746257.jpg',
+        '博物馆奇妙夜': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1835843.jpg',
+        '奥本海默': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p35593344.jpg',
+        '影': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p4864908.jpg',
+        '晒后假日': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p35876302.jpg',
+        '重返十七岁': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p2213591.jpg',
+        '三块广告牌': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p26611804.jpg',
+        '方形': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p26610229.jpg',
+        '公民凯恩': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1292288.jpg',
+        '毒战': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p10344754.jpg',
+        '黄昏双镖客': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1295586.jpg',
+        '赌侠2：上海滩赌圣': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1302977.jpg',
+        '怦然心动': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p3319755.jpg',
+        '8英里': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1307853.jpg',
+        '封神第一部：朝歌风云': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p10604086.jpg',
+        '永远的车神': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p3718778.jpg',
+        '敢梦敢当': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p34881503.jpg',
+        '唐伯虎点秋香': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1306249.jpg',
+        '荒野猎人': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p5327268.jpg',
+        '无间道风云': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1315316.jpg',
+        '赌神': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1300883.jpg',
+        '录取通知': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1815638.jpg',
+        '疾速追杀2': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p26333560.jpg',
+        '穆赫兰道': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1292217.jpg',
+        '斯巴达300勇士': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1853176.jpg',
+        '集结号': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1907464.jpg',
+        '老男孩': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1308865.jpg',
+        '罗小黑战记': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p26709258.jpg',
+        '利刃出鞘': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p30318116.jpg',
+        '色，戒': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1828115.jpg',
+        '逃学威龙2': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1296201.jpg',
+        '突袭': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p6771529.jpg',
+        '生化危机': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1306809.jpg',
+        '爱尔兰人': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p6981153.jpg',
+        '谍影重重2': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1308767.jpg',
+        '少年的你': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p30166972.jpg',
+        '白日梦想家': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p2133323.jpg',
+        '赤道': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p24987018.jpg',
+        '爱在黎明破晓前': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1296339.jpg',
+        '杀死一只知更鸟': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1297991.jpg',
+        '傻瓜入狱记': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1298191.jpg',
+        '最后的武士': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1299383.jpg',
+        '黄飞鸿之三：狮王争霸': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1292704.jpg',
+        '极恶非道': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p3819939.jpg',
+        '谍影重重3': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1578507.jpg',
+        '圣诞快乐': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1304309.jpg',
+        '敢死队3': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p11610281.jpg',
+        '我不是药神': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p26752088.jpg',
+        '新精武门1991': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1306733.jpg',
+        '致命魔术': 'https://img2.doubanio.com/view/photo/s_ratio_poster/public/p1780330.jpg',
+        '教父3': 'https://img1.doubanio.com/view/photo/s_ratio_poster/public/p1298262.jpg'
+    };
+
+    const posterUrl = posterData[movie.title] || defaultPosters[movie.title] || null;
+    
+    if (posterUrl) {
+        // 如果有默认海报，直接显示
+        container.innerHTML = `
+            <div class="poster-container">
+                <img src="${posterUrl}" alt="${movie.title} 海报" class="movie-poster">
+                <div class="movie-poster-overlay">
+                    <a href="${baiduImageUrl}" target="_blank" class="poster-view-btn">查看更多海报</a>
+                </div>
+            </div>
+        `;
+    } else {
+        // 没有默认海报，显示渐变背景
+        const colors = getGradientColor(movie.title);
+        container.innerHTML = `
+            <a href="${baiduImageUrl}" target="_blank" style="text-decoration: none; display: block; width: 100%; height: 100%;">
+                <div class="poster-placeholder" style="background: linear-gradient(135deg, ${colors[0]}, ${colors[1]}); cursor: pointer;">
+                    <div class="char">${movie.title.charAt(0)}</div>
+                    <div class="year">${movie.year}</div>
+                    <div style="margin-top: 10px; font-size: 0.8em; opacity: 0.9;">点击查看海报</div>
+                </div>
+            </a>
+        `;
+    }
+}
+
+function displayResults(recommendations) {
+    const container = document.getElementById('movieResults');
+    container.innerHTML = '';
+    
+    if (recommendations.length === 0) {
+        container.innerHTML = '<p style="grid-column: 1 / -1; text-align: center; color: #666; padding: 40px;">没有找到匹配的电影，试试调整筛选条件吧！</p>';
+        return;
+    }
+    
+    recommendations.forEach(movie => {
+        const searchQuery = encodeURIComponent(`${movie.title} ${movie.year} 电影海报`);
+        const baiduImageUrl = `https://image.baidu.com/search/index?tn=baiduimage&word=${searchQuery}`;
+        
+        // 获取海报URL
+        const posterUrl = posterData[movie.title] || null;
+        
+        // 生成渐变颜色
+        const colors = getGradientColor(movie.title);
+        
+        // 显示海报
+        let posterHTML;
+        if (posterUrl) {
+            posterHTML = `
+                <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+                    <img src="${posterUrl}" alt="${movie.title}" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease;">
+                </div>
+            `;
+        } else {
+            // 没有海报，显示渐变背景
+            posterHTML = `
+                <a href="${baiduImageUrl}" target="_blank" style="text-decoration: none; display: block; width: 100%; height: 100%;">
+                    <div class="poster-placeholder" style="background: linear-gradient(135deg, ${colors[0]}, ${colors[1]}); cursor: pointer; transition: all 0.3s ease;">
+                        <div class="char" style="font-size: 48px; font-weight: bold; margin-bottom: 10px;">${movie.title.charAt(0)}</div>
+                        <div class="movie-title" style="font-size: 16px; font-weight: bold; margin-bottom: 5px; text-shadow: 0 1px 2px rgba(0,0,0,0.3);">${movie.title}</div>
+                        <div class="year" style="font-size: 14px; opacity: 0.9; margin-bottom: 20px;">${movie.year}</div>
+                        <div style="font-size: 12px; opacity: 0.9; background: rgba(255,255,255,0.2); padding: 5px 10px; border-radius: 15px; display: inline-block;">点击查看海报</div>
+                    </div>
+                </a>
+            `;
+        }
+        
+        const card = document.createElement('div');
+        card.className = 'movie-card';
+        
+        card.innerHTML = `
+            <div class="movie-poster-container">${posterHTML}</div>
+            <div class="movie-content">
+                <h4 class="movie-title">${movie.title}</h4>
+                <div class="movie-info">
+                    <span>${movie.year}</span>
+                    <span>${movie.region}</span>
+                    <span class="movie-rating">豆瓣 ${movie.douban_rating}</span>
+                    <span class="my-rating">我的评分：${movie.my_rating}</span>
+                </div>
+                <div class="movie-genres">
+                    ${movie.genres.map(genre => `<span class="genre-tag">${genre}</span>`).join('')}
+                </div>
+                ${movie.comment ? `<p class="movie-comment">${movie.comment}</p>` : ''}
+                <a href="${movie.url}" target="_blank" class="movie-link">查看详情</a>
+            </div>
+        `;
+        
+        container.appendChild(card);
+    });
+}
+
+document.getElementById('questionnaireForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    console.log('Form submitted!');
+    console.log('q1Answer:', q1Answer);
+
+    const recommendations = getRecommendations();
+    console.log('Recommendations count:', recommendations.length);
+
+    const resultContainer = document.getElementById('resultContainer');
+    const resultSummary = document.getElementById('resultSummary');
+
+    resultSummary.innerHTML = `
+        <h3 style="margin: 20px 0;">为您找到 ${recommendations.length} 部匹配的电影</h3>
+        <p style="color: #666; margin-bottom: 20px;">点击"查看海报"按钮可以在百度图片搜索中查看更多海报</p>
+    `;
+
+    displayResults(recommendations);
+
+    document.getElementById('questionnaireForm').style.display = 'none';
+    resultContainer.classList.add('active');
+    updateProgress('submitted');
+    console.log('Done!');
+});
+</script>
+</body>
+</html>
